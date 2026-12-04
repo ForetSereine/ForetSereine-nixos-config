@@ -7,32 +7,35 @@ paquets officiels de Kali (`kali-themes`, `kali-menu`, `kali-defaults`), avec en
 **tous les outils de Kali disponibles dans nixpkgs** (~270) et une **logithèque** pour
 installer des applications en un clic.
 
-Pour une machine sans carte graphique dédiée, avec un seul NVMe.
+Pour un PC avec puce graphique intégrée ou carte NVIDIA, seul ou à côté de Windows installé sur un autre disque.
 Dérivé de la config de [joblinours](https://github.com/joblinours/NixOS_config).
 
 | Réglage | Valeur |
 |---|---|
 | Machine / utilisateur | choisis à l'installation (par défaut `kali`㉿`kali`, comme sur Kali), stockés dans `settings.nix` |
+| Double démarrage | Windows sur un autre disque reste intact ; `reboot-windows` pour y aller |
 | Bureau | XFCE avec l'interface de Kali : thème Kali-Dark, menu au dragon et catégories Kali, qterminal, zsh de Kali, écran de connexion Kali |
 | Outils | ~270 outils de Kali, rangés dans les catégories du menu (01 - Reconnaissance → 16 - Services) |
 | Applications | Logithèque « Logiciels » + Flathub (Discord, Spotify, OBS…) |
 | Réseau | DHCP ; DNS Cloudflare forcés (1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, ::1001) |
-| Disque | un NVMe, btrfs compressé zstd, swap compressé en RAM (zram) |
-| Graphique | puce intégrée Intel ou AMD (Mesa), aucun pilote propriétaire |
+| Disque | celui choisi à l'installation (les autres ne sont pas touchés), btrfs compressé zstd, swap compressé en RAM (zram) |
+| Graphique | puce intégrée Intel ou AMD (Mesa), ou NVIDIA (pilote NVIDIA, détecté à l'installation) |
 | Démarrage | Secure Boot avec lanzaboote, clés créées sur la machine |
 
 ## Structure
 
 ```
 flake.nix               inputs (nixpkgs, home-manager, disko, lanzaboote)
-settings.nix            nom d'utilisateur et nom de la machine (écrits par install.sh)
+settings.nix            utilisateur, machine, disque, carte NVIDIA (écrits par install.sh)
 hosts/machine/          default.nix (disque, options) + hardware-configuration.nix
 modules/
   common.nix            nix, démarrage, langue, clavier, comptes, allègement
   secure-boot.nix       Secure Boot (lanzaboote, clés propres à la machine)
   network.nix           DHCP + DNS Cloudflare
-  disk.nix              partitionnement du NVMe
+  disk.nix              partitionnement du disque système
+  dual-boot.nix         Windows sur un autre disque : reboot-windows
   desktop.nix           son, Bluetooth, pilote graphique intégré, polices
+  nvidia.nix            pilote NVIDIA (récentes : modules open ; GTX 9xx/10xx : branche 580)
   xfce.nix              XFCE + interface Kali (thème, menu, réglages par défaut, LightDM)
   software-center.nix   logithèque « Logiciels » + Flathub
   kali-tools.nix        tous les outils de Kali présents dans nixpkgs, par catégorie
@@ -53,7 +56,8 @@ scripts/                install.sh, test.sh
 
 ## Avant d'installer
 
-1. **Le NVMe est effacé en entier.** Tout système déjà installé dessus disparaît : sauvegarde d'abord ce que tu veux garder.
+1. **Le disque choisi est effacé en entier.** `install.sh` liste les disques et signale ceux qui contiennent Windows ; les autres disques ne sont pas touchés. Sauvegarde d'abord ce que tu veux garder.
+   **Windows à côté** : voir [Windows et NVIDIA](#windows-et-nvidia), en particulier la **clé de récupération BitLocker** à noter avant de toucher au Secure Boot.
 2. **Secure Boot** : il est géré par la config (voir [Secure Boot](#secure-boot)), mais le **premier** démarrage n'est pas encore signé. Avant d'installer, mets le BIOS en **Setup Mode** (ou désactive le Secure Boot). `install.sh` vérifie et prévient.
 3. Clavier : la config est en AZERTY **belge** (`be`). Pour un AZERTY français, remplace `be-latin1` et `be` par `fr` dans `modules/common.nix`.
 4. Le **nom d'utilisateur** et le **nom de la machine** sont demandés par `install.sh` (stockés dans `settings.nix`, modifiables ensuite).
@@ -61,13 +65,13 @@ scripts/                install.sh, test.sh
 
 ## Installer
 
-Démarre sur l'ISO NixOS 26.05 en mode UEFI, connecte le réseau (`nmtui` pour le wifi), récupère ce dépôt (`git clone` ou clé USB), puis :
+Démarre sur l'ISO NixOS 26.05 en mode UEFI (carte NVIDIA et écran noir : choisis l'entrée `nomodeset` au menu de l'ISO), connecte le réseau (`nmtui` pour le wifi), **passe le clavier en belge** (`sudo loadkeys be-latin1`, sinon les mots de passe tapés pendant l'installation ne correspondront pas), récupère ce dépôt (`git clone` ou clé USB), puis :
 
 ```bash
 sudo bash scripts/install.sh
 ```
 
-Le script demande le **nom d'utilisateur** et le **nom de la machine**, détecte le matériel, affiche le disque qui sera effacé, demande `OUI`, installe, **demande les mots de passe de l'utilisateur et de `root`** (aucun mot de passe n'est stocké dans le dépôt), puis copie la config dans `~/nixos-config`. Redémarre, connecte-toi avec ton utilisateur, et lance :
+Le script demande le **nom d'utilisateur**, le **nom de la machine** et le **disque** où installer, détecte le matériel et la carte NVIDIA, demande `OUI`, installe, **demande les mots de passe de l'utilisateur et de `root`** (aucun mot de passe n'est stocké dans le dépôt), puis copie la config dans `~/nixos-config`. Redémarre, connecte-toi avec ton utilisateur, et lance :
 
 ```bash
 bash ~/nixos-config/scripts/test.sh
@@ -120,6 +124,30 @@ bootctl status | grep "Secure Boot"
 - **Désactiver** : `machine.secureBoot.enable = false;` dans `hosts/machine/default.nix`, `rebuild`, puis désactiver le Secure Boot dans le BIOS.
 - **Sauvegarder les clés** (réinstallation sans repasser par le BIOS) : `sudo tar czf sbctl-cles.tar.gz -C /var/lib sbctl`, à garder hors de la machine et en lieu sûr.
 - L'édition de la ligne de commande au menu de démarrage est désactivée (sinon elle contournerait le Secure Boot).
+
+## Windows et NVIDIA
+
+**Windows sur un autre disque** : il n'est pas touché, mais n'apparaît pas dans le menu de démarrage de NixOS (qui ne voit que son disque).
+
+- `reboot-windows` (ou Menu → **Redémarrer sous Windows**) : redémarre une fois sous Windows ; NixOS reste le choix par défaut.
+- Ou le menu de démarrage du BIOS à l'allumage (F12, F11 ou F8 selon la carte mère).
+- **BitLocker** : changer les clés du Secure Boot (Setup Mode) peut faire demander à Windows sa **clé de récupération** au démarrage suivant. Note-la **avant** : sur https://aka.ms/myrecoverykey ou dans Windows avec `manage-bde -protectors -get C:` (invite de commandes administrateur). Une fois saisie, Windows ne la redemande plus.
+- Windows continue de démarrer avec le Secure Boot actif : les clés Microsoft sont gardées.
+- Une mise à jour de Windows peut se remettre en premier dans l'ordre de démarrage : le remettre dans le BIOS, ou `sudo efibootmgr` (liste) puis `sudo efibootmgr -o XXXX,YYYY` (NixOS = « Linux Boot Manager » en premier).
+- Ancienne entrée de démarrage d'un Linux effacé (Kali…) : `sudo efibootmgr` pour la trouver, `sudo efibootmgr -b XXXX -B` pour la supprimer.
+
+**Carte NVIDIA** : `install.sh` la détecte et choisit le pilote (réglage `nvidia` dans `settings.nix`) :
+
+| Carte | `nvidia =` | Pilote |
+|---|---|---|
+| GTX 16xx, RTX 20xx et plus récentes | `"recente"` | NVIDIA, modules noyau open |
+| GTX 9xx, 10xx | `"ancienne"` | NVIDIA, branche 580 |
+| aucune / plus ancienne | `"aucune"` | puce intégrée, ou nouveau |
+
+- Pas de signature MOK à faire comme sur Kali : le noyau de NixOS ne vérifie pas la signature des modules, le pilote se charge aussi avec le Secure Boot.
+- Le pilote NVIDIA (non libre) n'est pas dans le cache de NixOS : il est compilé sur la machine à l'installation et à chaque mise à jour du noyau (quelques minutes).
+- Portable Optimus (puce intégrée + NVIDIA) : `prime` est rempli tout seul ; l'écran tourne sur la puce intégrée, `nvidia-offload <programme>` lance un programme sur la NVIDIA.
+- Vérifier : `nvidia-smi`. Réglages : Menu → **NVIDIA X Server Settings**.
 
 ## Installer des applications (logithèque)
 

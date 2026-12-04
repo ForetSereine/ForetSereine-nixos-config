@@ -1,6 +1,10 @@
-# Machine unique : processeur avec puce graphique intégrée, un seul NVMe.
-# scripts/install.sh régénère hardware-configuration.nix sur la machine.
+# La machine. Ce qui change d'un PC à l'autre (disque, carte NVIDIA) est dans
+# settings.nix, rempli par scripts/install.sh, qui régénère aussi
+# hardware-configuration.nix sur la machine.
 { hostname, ... }:
+let
+  settings = import ../../settings.nix;
+in
 {
   imports = [
     ../../modules
@@ -9,9 +13,14 @@
 
   networking.hostName = hostname;
 
-  # ⚠ Ce disque est EFFACÉ EN ENTIER à l'installation.
-  # Vérifier son nom avec `lsblk` depuis l'ISO (un seul NVMe → nvme0n1).
-  machine.disk.device = "/dev/nvme0n1";
+  # ⚠ Ce disque est EFFACÉ EN ENTIER à l'installation (choisi par install.sh).
+  machine.disk.device = settings.disk or "/dev/nvme0n1";
+
+  # Carte NVIDIA (modules/nvidia.nix) : détectée par install.sh
+  machine.nvidia = {
+    carte = settings.nvidia or "aucune";
+    prime = settings.prime or null;
+  };
 
   # Profils d'énergie (économie / équilibré / performance). Sur un portable :
   # `powerprofilesctl set power-saver` pour allonger l'autonomie.

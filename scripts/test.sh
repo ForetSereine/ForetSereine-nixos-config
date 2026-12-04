@@ -3,7 +3,9 @@
 #   bash ~/nixos-config/scripts/test.sh
 set -u
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-WANTUSER="$(sed -n 's/^ *username = "\(.*\)";.*/\1/p' "$REPO/settings.nix" | head -n1)"
+setting() { sed -n "s/^ *$1 = \"\(.*\)\";.*/\1/p" "$REPO/settings.nix" | head -n1; }
+WANTUSER="$(setting username)"
+NVIDIA="$(setting nvidia)"; NVIDIA="${NVIDIA:-aucune}"
 
 PASS=0; FAIL=0; WARN=0
 ok()  { printf '  \033[32m✔\033[0m %s\n' "$*"; PASS=$((PASS+1)); }
@@ -56,11 +58,18 @@ check "outils Kali (sqlmap)"      command -v sqlmap
 check "logithèque installée"      command -v gnome-software
 check "dépôt Flathub configuré"   sh -c 'flatpak remotes | grep -q flathub'
 check "PipeWire"                  sh -c 'pactl info | grep -qi pipewire'
-check "pilote graphique intégré chargé" sh -c 'lsmod | grep -qE "^(i915|xe|amdgpu) "'
+if [ "$NVIDIA" = aucune ]; then
+  check "pilote graphique intégré chargé" sh -c 'lsmod | grep -qE "^(i915|xe|amdgpu) "'
+else
+  check "pilote NVIDIA chargé"    sh -c 'lsmod | grep -q "^nvidia "'
+  check "nvidia-smi voit la carte" nvidia-smi -L
+  check "nouveau désactivé"       sh -c '! lsmod | grep -q "^nouveau "'
+fi
+check "reboot-windows installé"   command -v reboot-windows
 
 sec "4. Allègement"
 check "pas de VirtualBox"         sh -c '! command -v VirtualBox && ! lsmod | grep -q vbox'
-check "pas de pilote NVIDIA"      sh -c '! lsmod | grep -q "^nvidia"'
+[ "$NVIDIA" != aucune ] || check "pas de pilote NVIDIA" sh -c '! lsmod | grep -q "^nvidia"'
 check "Docker activé par socket"  systemctl is-active --quiet docker.socket
 check "pas de démon ClamAV"       sh -c '! systemctl is-active --quiet clamav-daemon'
 check "pas de serveur SSH"        sh -c '! systemctl is-active --quiet sshd'

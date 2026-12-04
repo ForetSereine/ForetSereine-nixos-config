@@ -4,9 +4,11 @@
     ./common.nix # nix, boot, langue, comptes, allègement
     ./secure-boot.nix # démarrage signé (lanzaboote), activé dans hosts/machine
     ./auto-upgrade.nix # mise à jour hebdomadaire
-    ./disk.nix # un seul NVMe, btrfs compressé
+    ./disk.nix # disque système (choisi à l'installation), btrfs compressé
+    ./dual-boot.nix # Windows sur un autre disque : reboot-windows
     ./network.nix # DHCP + DNS Cloudflare
     ./desktop.nix # son, Bluetooth, pilote graphique intégré, polices
+    ./nvidia.nix # pilote NVIDIA si settings.nix le demande
     ./xfce.nix # bureau XFCE façon Kali
     ./virtualisation.nix # Docker, démarré à la demande
     ./security.nix # pare-feu

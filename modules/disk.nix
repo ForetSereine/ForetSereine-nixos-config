@@ -1,6 +1,9 @@
-# Partitionnement disko : UN seul disque (NVMe), GPT, ESP 1 Gio, btrfs avec sous-volumes.
-# Disque choisi par l'host : machine.disk.device = "/dev/nvme0n1";
-# ⚠ L'installation EFFACE ce disque en entier (tout autre système qui s'y trouve compris).
+# Partitionnement disko : le disque système, GPT, ESP 1 Gio, btrfs avec sous-volumes.
+# Disque choisi par install.sh (settings.nix → `disk`), de préférence par son
+# identifiant stable /dev/disk/by-id/… (avec deux NVMe, nvme0n1 et nvme1n1
+# peuvent s'inverser d'un démarrage à l'autre).
+# ⚠ L'installation EFFACE ce disque en entier. Les autres disques (Windows…)
+#   ne sont pas touchés.
 { config, lib, ... }:
 let
   mountOptions = [
@@ -12,7 +15,7 @@ in
 {
   options.machine.disk.device = lib.mkOption {
     type = lib.types.str;
-    example = "/dev/nvme0n1";
+    example = "/dev/disk/by-id/nvme-Samsung_SSD_980_1TB_S64ANS0T123456";
     description = "Disque système (sera entièrement effacé par disko).";
   };
 
