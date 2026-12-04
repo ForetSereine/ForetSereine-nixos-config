@@ -10,6 +10,11 @@
     # Partitionnement déclaratif (modules/disk.nix)
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Secure Boot (modules/secure-boot.nix) : version stable épinglée
+    lanzaboote.url = "github:nix-community/lanzaboote/v1.2.0";
+    lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
+    lanzaboote.inputs.pre-commit.follows = ""; # outils de dev de lanzaboote, inutiles ici
   };
 
   outputs =
@@ -18,6 +23,7 @@
       nixpkgs,
       home-manager,
       disko,
+      lanzaboote,
       ...
     }@inputs:
     let
@@ -40,6 +46,7 @@
           { nixpkgs.overlays = [ self.overlays.default ]; }
           disko.nixosModules.disko
           home-manager.nixosModules.home-manager
+          lanzaboote.nixosModules.lanzaboote
           ./hosts/machine
         ];
       };

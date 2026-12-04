@@ -20,15 +20,17 @@ Based on [joblinours](https://github.com/joblinours/NixOS_config)' config.
 | Network | DHCP; Cloudflare DNS enforced (1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, ::1001) |
 | Disk | one NVMe, zstd-compressed btrfs, compressed RAM swap (zram) |
 | Graphics | integrated Intel or AMD GPU (Mesa), no proprietary driver |
+| Boot | Secure Boot with lanzaboote, keys generated on the machine |
 
 ## Layout
 
 ```
-flake.nix               inputs (nixpkgs, home-manager, disko)
+flake.nix               inputs (nixpkgs, home-manager, disko, lanzaboote)
 settings.nix            user name and host name (written by install.sh)
 hosts/machine/          default.nix (disk, options) + hardware-configuration.nix
 modules/
   common.nix            nix, boot, locale, keyboard, accounts, trimming
+  secure-boot.nix       Secure Boot (lanzaboote, per-machine keys)
   network.nix           DHCP + Cloudflare DNS
   disk.nix              NVMe partitioning (disko)
   desktop.nix           sound, Bluetooth, integrated GPU, fonts
@@ -53,7 +55,7 @@ scripts/                install.sh, test.sh
 ## Before installing
 
 1. **The NVMe drive is wiped entirely.** Any existing system on it is lost: back up first.
-2. **Secure Boot must be disabled** in the BIOS/UEFI. The NixOS boot loader is not signed, so the machine will not boot with Secure Boot on. `install.sh` detects it and warns you.
+2. **Secure Boot** is handled by the config (see [Secure Boot](#secure-boot)), but the **first** boot is not signed yet. Before installing, put the BIOS in **Setup Mode** (or disable Secure Boot). `install.sh` checks and warns you.
 3. Keyboard: the config uses a **Belgian** AZERTY layout (`be`). For French AZERTY, replace `be-latin1` and `be` with `fr` in `modules/common.nix`; for QWERTY use `us`.
 4. **Disk space**: about 25 GB uncompressed (≈ 12 GB for the system, ≈ 12 GB for the Kali tools); less on disk thanks to btrfs compression. Without the Kali tools: `machine.kaliTools.enable = false;` in `hosts/machine/default.nix`.
 
@@ -100,6 +102,27 @@ Customize:
 - Not in nixpkgs (beef-xss, sliver, spiderfoot, empire, veil, wifiphisher…): use them through [Exegol](https://exegol.com) (Docker).
 - `wapiti` is broken in nixpkgs 26.05, so it is commented out in `modules/pentest.nix`.
 
+## Secure Boot
+
+Secure Boot uses [lanzaboote](https://github.com/nix-community/lanzaboote): the kernel and initrd are signed with **keys generated on your machine** (`/var/lib/sbctl`, root-only, never in this repository). Microsoft's keys are kept so that option ROMs (GPU, network cards) and firmware keep booting.
+
+1. **BIOS in Setup Mode**, before or after installing. On a ThinkPad: `F1` at boot → Security → Secure Boot → **Reset to Setup Mode** (or **Clear All Secure Boot Keys**), then Secure Boot **On**. On other PCs: "Delete all keys", "Clear Secure Boot keys" or "Custom mode".
+2. **First boot**: NixOS boots unsigned, generates the keys and prepares their enrollment (`generate-sb-keys`, `prepare-sb-auto-enroll`).
+3. **Reboot**: the boot menu enrolls the keys into the firmware (if it is in Setup Mode), and Secure Boot is on.
+4. Check:
+
+```bash
+sudo sbctl status
+bootctl status | grep "Secure Boot"
+```
+
+`sbctl status` should show `Setup Mode: ✓ Disabled` and `Secure Boot: ✓ Enabled`.
+
+- **Already installed machine**: `rebuild` is enough (lanzaboote replaces systemd-boot and the keys are generated right away). Then put the BIOS in Setup Mode and reboot.
+- **Disable**: `machine.secureBoot.enable = false;` in `hosts/machine/default.nix`, `rebuild`, then turn Secure Boot off in the BIOS.
+- **Back up the keys** (to reinstall without going through the BIOS again): `sudo tar czf sbctl-keys.tar.gz -C /var/lib sbctl`, and keep it off the machine, somewhere safe.
+- Editing the kernel command line from the boot menu is disabled (it would bypass Secure Boot).
+
 ## Installing apps (software center)
 
 **Menu → Software** (or the panel icon): search for an app, click **Install**, and it appears in the menu. Apps come from [Flathub](https://flathub.org), which is added automatically on first boot. No `rebuild` needed.
@@ -132,4 +155,4 @@ Anything that should be part of the system (CLI tools, services) is better added
 
 ## Credits
 
-Themes, icons, menu and zshrc: [Kali Linux](https://gitlab.com/kalilinux/packages) (GPL). Kali Linux is a trademark of OffSec; this project is not affiliated with or endorsed by OffSec.
+Secure Boot: [lanzaboote](https://github.com/nix-community/lanzaboote) (GPL-3.0). Themes, icons, menu and zshrc: [Kali Linux](https://gitlab.com/kalilinux/packages) (GPL). Kali Linux is a trademark of OffSec; this project is not affiliated with or endorsed by OffSec.

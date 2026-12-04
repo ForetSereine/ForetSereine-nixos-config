@@ -17,6 +17,10 @@
   # `powerprofilesctl set power-saver` pour allonger l'autonomie.
   services.power-profiles-daemon.enable = true;
 
+  # Secure Boot (modules/secure-boot.nix) : clés générées au premier démarrage,
+  # enregistrées dans le BIOS au redémarrage suivant s'il est en « Setup Mode ».
+  machine.secureBoot.enable = true;
+
   # Tous les outils de Kali (~12 Go). Mettre false pour un système plus léger.
   machine.kaliTools.enable = true;
 

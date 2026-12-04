@@ -33,14 +33,23 @@ fi
 # Partitionner et installer exigent root : relance automatique via sudo
 [ "$(id -u)" -eq 0 ] || exec sudo bash "$SELF" "$@"
 
-# Secure Boot : le chargeur de démarrage de NixOS (systemd-boot) n'est pas signé.
-SB="$(od -An -t u1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | tr -d ' ' || true)"
+# Secure Boot (modules/secure-boot.nix, lanzaboote) : le 1er démarrage n'est pas
+# signé (les clés sont créées sur la machine à ce moment-là). Il faut donc que le
+# Secure Boot soit désactivé, ou que le BIOS soit en « Setup Mode » (sans clés) :
+# dans ce cas les clés y sont enregistrées automatiquement au 2e démarrage.
+efivar() { od -An -t u1 -j4 -N1 /sys/firmware/efi/efivars/"$1"-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ' || true; }
+SB="$(efivar SecureBoot)"
+SM="$(efivar SetupMode)"
 if [ ! -d /sys/firmware/efi ]; then
   echo "✘ L'ISO n'a pas démarré en mode UEFI : redémarre dessus en UEFI." >&2
   exit 1
+elif [ "$SM" = 1 ]; then
+  echo "✔ BIOS en Setup Mode : le Secure Boot s'activera tout seul au 2e démarrage."
 elif [ "$SB" = 1 ]; then
-  echo "⚠ Secure Boot est ACTIF sur cette machine."
-  echo "  NixOS ne démarrera pas tant qu'il n'est pas désactivé dans le BIOS/UEFI."
+  echo "⚠ Secure Boot est ACTIF avec les clés du constructeur."
+  echo "  Le 1er démarrage de NixOS sera refusé. Avant de redémarrer, dans le BIOS :"
+  echo "  désactive le Secure Boot, ou mieux, passe-le en « Setup Mode »"
+  echo "  (ThinkPad : Security → Secure Boot → Reset to Setup Mode). Voir README, « Secure Boot »."
   read -rp "  Continuer quand même ? Taper OUI : " ans
   [ "$ans" = "OUI" ] || exit 1
 fi
@@ -173,3 +182,7 @@ swapoff /mnt/.swapfile && rm -f /mnt/.swapfile
 rm -rf /mnt/tmp/*
 
 echo "✔ Installé. Retire l'ISO puis : reboot"
+if [ "$(nix eval "$REPO#nixosConfigurations.$HOST.config.machine.secureBoot.enable")" = true ]; then
+  echo "  Secure Boot : les clés sont créées au 1er démarrage. Mets le BIOS en Setup Mode"
+  echo "  (si ce n'est pas déjà fait), redémarre une 2e fois, puis vérifie : sudo sbctl status"
+fi

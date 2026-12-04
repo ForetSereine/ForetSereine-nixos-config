@@ -23,6 +23,15 @@ case "$state" in
 esac
 check "racine en btrfs compressé" sh -c 'findmnt -no FSTYPE,OPTIONS / | grep -q "btrfs.*compress=zstd"'
 check "zram actif"                sh -c 'swapon --show | grep -q zram'
+if command -v sbctl >/dev/null; then
+  check "clés Secure Boot créées"   sudo test -e /var/lib/sbctl/keys/db/db.key
+  check "démarrage signé (sbctl verify)" sh -c 'sudo sbctl verify 2>&1 | grep -q "✓"'
+  if bootctl status 2>/dev/null | grep -q 'Secure Boot: enabled'; then
+    ok "Secure Boot actif"
+  else
+    wn "Secure Boot inactif → BIOS en Setup Mode puis redémarrer (README, « Secure Boot »)"
+  fi
+fi
 
 sec "2. Réseau"
 check "adresse obtenue par DHCP"  sh -c 'nmcli -t -f IP4.ADDRESS dev show | grep -q .'

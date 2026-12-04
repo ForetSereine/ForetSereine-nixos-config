@@ -19,15 +19,17 @@ Dérivé de la config de [joblinours](https://github.com/joblinours/NixOS_config
 | Réseau | DHCP ; DNS Cloudflare forcés (1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, ::1001) |
 | Disque | un NVMe, btrfs compressé zstd, swap compressé en RAM (zram) |
 | Graphique | puce intégrée Intel ou AMD (Mesa), aucun pilote propriétaire |
+| Démarrage | Secure Boot avec lanzaboote, clés créées sur la machine |
 
 ## Structure
 
 ```
-flake.nix               inputs (nixpkgs, home-manager, disko)
+flake.nix               inputs (nixpkgs, home-manager, disko, lanzaboote)
 settings.nix            nom d'utilisateur et nom de la machine (écrits par install.sh)
 hosts/machine/          default.nix (disque, options) + hardware-configuration.nix
 modules/
   common.nix            nix, démarrage, langue, clavier, comptes, allègement
+  secure-boot.nix       Secure Boot (lanzaboote, clés propres à la machine)
   network.nix           DHCP + DNS Cloudflare
   disk.nix              partitionnement du NVMe
   desktop.nix           son, Bluetooth, pilote graphique intégré, polices
@@ -52,7 +54,7 @@ scripts/                install.sh, test.sh
 ## Avant d'installer
 
 1. **Le NVMe est effacé en entier.** Tout système déjà installé dessus disparaît : sauvegarde d'abord ce que tu veux garder.
-2. **Secure Boot doit être désactivé** dans le BIOS/UEFI. Le chargeur de démarrage de NixOS n'est pas signé : avec Secure Boot actif, la machine refuse de démarrer. `install.sh` le détecte et prévient.
+2. **Secure Boot** : il est géré par la config (voir [Secure Boot](#secure-boot)), mais le **premier** démarrage n'est pas encore signé. Avant d'installer, mets le BIOS en **Setup Mode** (ou désactive le Secure Boot). `install.sh` vérifie et prévient.
 3. Clavier : la config est en AZERTY **belge** (`be`). Pour un AZERTY français, remplace `be-latin1` et `be` par `fr` dans `modules/common.nix`.
 4. Le **nom d'utilisateur** et le **nom de la machine** sont demandés par `install.sh` (stockés dans `settings.nix`, modifiables ensuite).
 5. **Espace disque** : compter environ 25 Go non compressés (≈ 12 Go pour le système, ≈ 12 Go pour les outils Kali) ; moins sur le disque grâce à la compression btrfs. Sans les outils Kali : `machine.kaliTools.enable = false;` dans `hosts/machine/default.nix`.
@@ -98,6 +100,27 @@ Personnaliser :
 - Absents de nixpkgs (beef-xss, sliver, spiderfoot, empire, veil, wifiphisher…) : les utiliser via [Exegol](https://exegol.com) (Docker).
 - `wapiti` est cassé dans nixpkgs 26.05 : il est commenté dans `modules/pentest.nix`.
 
+## Secure Boot
+
+Le Secure Boot passe par [lanzaboote](https://github.com/nix-community/lanzaboote) : le noyau et l'initrd sont signés avec **des clés créées sur ta machine** (`/var/lib/sbctl`, lisibles par root seulement, jamais dans le dépôt). Les clés Microsoft sont gardées, pour que les cartes (graphique, réseau) et le firmware continuent de démarrer.
+
+1. **BIOS en Setup Mode**, avant ou après l'installation. Sur un ThinkPad : `F1` au démarrage → Security → Secure Boot → **Reset to Setup Mode** (ou **Clear All Secure Boot Keys**), puis Secure Boot sur **On**. Sur d'autres PC : « Delete all keys », « Clear Secure Boot keys » ou « Custom mode ».
+2. **1er démarrage** : NixOS démarre sans signature, crée les clés et prépare leur enregistrement (`generate-sb-keys`, `prepare-sb-auto-enroll`).
+3. **Redémarrage** : le menu de démarrage enregistre les clés dans le BIOS (s'il est en Setup Mode), puis le Secure Boot est actif.
+4. Vérifier :
+
+```bash
+sudo sbctl status
+bootctl status | grep "Secure Boot"
+```
+
+`sbctl status` doit afficher `Setup Mode: ✓ Disabled` et `Secure Boot: ✓ Enabled`.
+
+- **Machine déjà installée** : `rebuild` suffit (lanzaboote remplace systemd-boot, les clés sont créées tout de suite). Passe ensuite le BIOS en Setup Mode et redémarre.
+- **Désactiver** : `machine.secureBoot.enable = false;` dans `hosts/machine/default.nix`, `rebuild`, puis désactiver le Secure Boot dans le BIOS.
+- **Sauvegarder les clés** (réinstallation sans repasser par le BIOS) : `sudo tar czf sbctl-cles.tar.gz -C /var/lib sbctl`, à garder hors de la machine et en lieu sûr.
+- L'édition de la ligne de commande au menu de démarrage est désactivée (sinon elle contournerait le Secure Boot).
+
 ## Installer des applications (logithèque)
 
 **Menu → Logiciels** (ou l'icône dans la barre) : on cherche une application, on clique sur **Installer**, et elle apparaît dans le menu. Les applications viennent de [Flathub](https://flathub.org), ajouté automatiquement au premier démarrage. Pas de `rebuild` nécessaire.
@@ -130,4 +153,4 @@ Ce qui doit faire partie du système (outils en ligne de commande, services) s'a
 
 ## Crédits
 
-Thèmes, icônes, menu et zshrc : [Kali Linux](https://gitlab.com/kalilinux/packages) (GPL). Kali Linux est une marque d'OffSec ; ce projet n'est ni affilié ni approuvé par OffSec.
+Secure Boot : [lanzaboote](https://github.com/nix-community/lanzaboote) (GPL-3.0). Thèmes, icônes, menu et zshrc : [Kali Linux](https://gitlab.com/kalilinux/packages) (GPL). Kali Linux est une marque d'OffSec ; ce projet n'est ni affilié ni approuvé par OffSec.

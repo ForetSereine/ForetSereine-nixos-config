@@ -2,6 +2,7 @@
 {
   imports = [
     ./common.nix # nix, boot, langue, comptes, allègement
+    ./secure-boot.nix # démarrage signé (lanzaboote), activé dans hosts/machine
     ./auto-upgrade.nix # mise à jour hebdomadaire
     ./disk.nix # un seul NVMe, btrfs compressé
     ./network.nix # DHCP + DNS Cloudflare
