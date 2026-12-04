@@ -13,7 +13,7 @@ Dérivé de la config de [joblinours](https://github.com/joblinours/NixOS_config
 | Réglage | Valeur |
 |---|---|
 | Machine / utilisateur | choisis à l'installation (par défaut `kali`㉿`kali`, comme sur Kali), stockés dans `settings.nix` |
-| Double démarrage | Windows sur un autre disque reste intact ; `reboot-windows` pour y aller |
+| Démarrage | animation « Link Start » (Plymouth) ; menu NixOS / Windows (Windows sur un autre disque reste intact) |
 | Bureau | XFCE avec l'interface de Kali : thème Kali-Dark, menu au dragon et catégories Kali, qterminal, zsh de Kali, écran de connexion Kali |
 | Outils | ~270 outils de Kali, rangés dans les catégories du menu (01 - Reconnaissance → 16 - Services) |
 | Applications | Logithèque « Logiciels » + Flathub (Discord, Spotify, OBS…) |
@@ -31,9 +31,10 @@ hosts/machine/          default.nix (disque, options) + hardware-configuration.n
 modules/
   common.nix            nix, démarrage, langue, clavier, comptes, allègement
   secure-boot.nix       Secure Boot (lanzaboote, clés propres à la machine)
+  boot-splash.nix       animation de démarrage « Link Start » (Plymouth)
   network.nix           DHCP + DNS Cloudflare
   disk.nix              partitionnement du disque système
-  dual-boot.nix         Windows sur un autre disque : reboot-windows
+  dual-boot.nix         Windows (autre disque) dans le menu de démarrage, reboot-windows
   desktop.nix           son, Bluetooth, pilote graphique intégré, polices
   nvidia.nix            pilote NVIDIA (récentes : modules open ; GTX 9xx/10xx : branche 580)
   xfce.nix              XFCE + interface Kali (thème, menu, réglages par défaut, LightDM)
@@ -51,6 +52,8 @@ home/xfce.nix           barre de Kali, thème, fond d'écran, raccourcis
 pkgs/kali-themes        paquet kali-themes de Kali (thèmes, icônes, fonds, réglages)
 pkgs/kali-menu          paquet kali-menu de Kali (catégories 01 - Reconnaissance…)
 pkgs/kali-zshrc         le .zshrc de Kali (paquet kali-defaults)
+pkgs/kali-wallpapers    tous les fonds d'écran de Kali (2019.4 → 2026, BackTrack…)
+pkgs/link-start-plymouth  l'animation de démarrage (script Plymouth + images générées)
 scripts/                install.sh, test.sh
 ```
 
@@ -65,7 +68,7 @@ scripts/                install.sh, test.sh
 
 ## Installer
 
-Démarre sur l'ISO NixOS 26.05 en mode UEFI (carte NVIDIA et écran noir : choisis l'entrée `nomodeset` au menu de l'ISO), connecte le réseau (`nmtui` pour le wifi), **passe le clavier en belge** (`sudo loadkeys be-latin1`, sinon les mots de passe tapés pendant l'installation ne correspondront pas), récupère ce dépôt (`git clone` ou clé USB), puis :
+Écris l'ISO NixOS sur une clé USB **en mode DD** (Rufus : « Écrire en mode Image DD » ; ou balenaEtcher). En mode ISO de Rufus, l'ISO s'arrête en « emergency mode » (`Expecting device /dev/disk/by-label/nixos-…`). Démarre sur l'ISO NixOS (26.05 ou plus récente) en mode UEFI (carte NVIDIA et écran noir : choisis l'entrée `nomodeset` au menu de l'ISO), connecte le réseau (`nmtui` pour le wifi), **passe le clavier en belge** (`sudo loadkeys be-latin1`, sinon les mots de passe tapés pendant l'installation ne correspondront pas), récupère ce dépôt (`git clone` ou clé USB), puis :
 
 ```bash
 sudo bash scripts/install.sh
@@ -83,11 +86,12 @@ bash ~/nixos-config/scripts/test.sh
 
 Tout vient des dépôts officiels de Kali (gitlab.com/kalilinux), à une version figée :
 
-- **Thème** Kali-Dark (fenêtres + bordures), icônes Flat-Remix de Kali, polices Cantarell + Fira Code.
+- **Thème** Kali-Dark (fenêtres + bordures), **icônes violettes de Kali Purple** (Flat-Remix-Purple-Dark, avec le dragon violet), polices Cantarell + Fira Code. Les icônes bleues de Kali et les thèmes Kali-Purple restent disponibles dans Paramètres → Apparence.
 - **Menu Whisker au dragon** avec les catégories de Kali : chaque outil installé apparaît tout seul dans sa catégorie.
 - **Barre de Kali** : menu, bureau, fichiers, éditeur, navigateur, terminaux, logithèque, bureaux 1 2 3 4, fenêtres, cpu/mem/swap/net, IP du VPN (clic = copier), son, notifications, batterie, heure.
 - **qterminal** avec le schéma Kali-Dark, et le **.zshrc de Kali** : `┌──(kali㉿kali)-[~]`, `Ctrl+P` bascule l'invite sur une ligne.
-- **Écran de connexion** et **fonds d'écran** officiels de Kali, raccourcis et captures d'écran de Kali.
+- **Écran de connexion** de Kali, raccourcis et captures d'écran de Kali.
+- **Tous les fonds d'écran de Kali** (~125, de 2019.4 à 2026, plus BackTrack et les anciens Kali) : clic droit sur le bureau → Paramètres du bureau, ils sont tous dans la liste (nommés `année-nom`).
 
 Personnaliser :
 
@@ -108,7 +112,8 @@ Personnaliser :
 
 Le Secure Boot passe par [lanzaboote](https://github.com/nix-community/lanzaboote) : le noyau et l'initrd sont signés avec **des clés créées sur ta machine** (`/var/lib/sbctl`, lisibles par root seulement, jamais dans le dépôt). Les clés Microsoft sont gardées, pour que les cartes (graphique, réseau) et le firmware continuent de démarrer.
 
-1. **BIOS en Setup Mode**, avant ou après l'installation. Sur un ThinkPad : `F1` au démarrage → Security → Secure Boot → **Reset to Setup Mode** (ou **Clear All Secure Boot Keys**), puis Secure Boot sur **On**. Sur d'autres PC : « Delete all keys », « Clear Secure Boot keys » ou « Custom mode ».
+1. **BIOS en Setup Mode**, avant ou après l'installation. Sur un ThinkPad : `F1` au démarrage → Security → Secure Boot → **Reset to Setup Mode** (ou **Clear All Secure Boot Keys**), puis Secure Boot sur **On**. Sur une carte mère **MSI** : Suppr → F7 → Settings → Security → Secure Boot → Secure Boot Mode = **Custom** → Key Management → **Provision Factory Defaults = Disabled** (sinon MSI remet ses clés) puis **Delete All Secure Boot Variables**. Ailleurs : « Delete all keys », « Clear Secure Boot keys » ou « Custom mode ».
+   Message `shim protocols not found` en démarrant la clé USB : le BIOS n'est pas encore en Setup Mode.
 2. **1er démarrage** : NixOS démarre sans signature, crée les clés et prépare leur enregistrement (`generate-sb-keys`, `prepare-sb-auto-enroll`).
 3. **Redémarrage** : le menu de démarrage enregistre les clés dans le BIOS (s'il est en Setup Mode), puis le Secure Boot est actif.
 4. Vérifier :
@@ -125,12 +130,19 @@ bootctl status | grep "Secure Boot"
 - **Sauvegarder les clés** (réinstallation sans repasser par le BIOS) : `sudo tar czf sbctl-cles.tar.gz -C /var/lib sbctl`, à garder hors de la machine et en lieu sûr.
 - L'édition de la ligne de commande au menu de démarrage est désactivée (sinon elle contournerait le Secure Boot).
 
+## Animation de démarrage
+
+De la fin du BIOS à l'écran de connexion : **LINK START**, tunnel de lumière, flash, **vérification des sens** (Toucher, Vue, Ouïe, Goût, Odorat… OK), puis **Bienvenue, \<utilisateur\>**. À l'arrêt : « DÉCONNEXION » et le tunnel. Création originale (Plymouth), les images sont générées à la construction.
+
+- Changer la phrase : `machine.bootSplash.phrase = "...";` dans `hosts/machine/default.nix`. Désactiver : `machine.bootSplash.enable = false;`.
+- Tester sans redémarrer : `sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit`.
+
 ## Windows et NVIDIA
 
-**Windows sur un autre disque** : il n'est pas touché, mais n'apparaît pas dans le menu de démarrage de NixOS (qui ne voit que son disque).
+**Windows sur un autre disque** : il n'est pas touché, et il est ajouté au **menu de démarrage** de NixOS (5 secondes pour choisir, NixOS par défaut). À chaque démarrage, le service `windows-boot-sync` recopie le démarrage de Windows (dossier `EFI/Microsoft`, signé par Microsoft, donc compatible Secure Boot) depuis la partition EFI de Windows : il apparaît **à partir du 2e démarrage** et reste à jour après les mises à jour de Windows.
 
 - `reboot-windows` (ou Menu → **Redémarrer sous Windows**) : redémarre une fois sous Windows ; NixOS reste le choix par défaut.
-- Ou le menu de démarrage du BIOS à l'allumage (F12, F11 ou F8 selon la carte mère).
+- Ou le menu de démarrage du BIOS à l'allumage (F11 sur MSI, F8 sur ASUS, F12 ailleurs).
 - **BitLocker** : changer les clés du Secure Boot (Setup Mode) peut faire demander à Windows sa **clé de récupération** au démarrage suivant. Note-la **avant** : sur https://aka.ms/myrecoverykey ou dans Windows avec `manage-bde -protectors -get C:` (invite de commandes administrateur). Une fois saisie, Windows ne la redemande plus.
 - Windows continue de démarrer avec le Secure Boot actif : les clés Microsoft sont gardées.
 - Une mise à jour de Windows peut se remettre en premier dans l'ordre de démarrage : le remettre dans le BIOS, ou `sudo efibootmgr` (liste) puis `sudo efibootmgr -o XXXX,YYYY` (NixOS = « Linux Boot Manager » en premier).

@@ -30,7 +30,7 @@
     configurationLimit = 5; # entrées de générations dans le menu (retour arrière)
   };
   boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.timeout = 2;
+  boot.loader.timeout = 5; # le temps de choisir Windows dans le menu (double démarrage)
   boot.tmp.cleanOnBoot = true;
 
   # ── Mémoire ───────────────────────────────────────────────────────

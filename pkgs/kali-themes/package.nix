@@ -40,11 +40,14 @@ stdenvNoCC.mkDerivation {
     mkdir -p $share/{themes,icons,backgrounds/kali,kali-themes,qtermwidget6,xfce4/terminal,pixmaps}
 
     # Thèmes GTK 2/3/4 + bordures de fenêtres xfwm4
-    for t in Kali-Dark Kali-Dark-xHiDPI Kali-Light Kali-Light-xHiDPI; do
+    # (+ les variantes violettes de Kali Purple, au choix dans Apparence)
+    for t in Kali-Dark Kali-Dark-xHiDPI Kali-Light Kali-Light-xHiDPI \
+      Kali-Purple-Dark Kali-Purple-Dark-xHiDPI Kali-Purple-Light Kali-Purple-Light-xHiDPI; do
       cp -r share/themes/$t $share/themes/
     done
-    # Icônes (Flat-Remix adapté par Kali : dragon, icônes des outils)
-    for i in Flat-Remix-Blue-Dark Flat-Remix-Blue-Light; do
+    # Icônes (Flat-Remix adapté par Kali : dragon, icônes des outils).
+    # Purple = Kali Purple : dossiers et dragon violets, le reste hérité de Blue.
+    for i in Flat-Remix-Blue-Dark Flat-Remix-Blue-Light Flat-Remix-Purple-Dark Flat-Remix-Purple-Light; do
       cp -r share/icons/$i $share/icons/
     done
     # Liens cassés éventuels (pointent vers des variantes non installées)

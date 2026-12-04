@@ -59,6 +59,9 @@
         kali-themes = pkgs.callPackage ./pkgs/kali-themes/package.nix { };
         kali-menu = pkgs.callPackage ./pkgs/kali-menu/package.nix { };
         kali-zshrc = pkgs.callPackage ./pkgs/kali-zshrc/package.nix { };
+        kali-wallpapers = pkgs.callPackage ./pkgs/kali-wallpapers/package.nix { };
+        # Animation de démarrage : nix build .#link-start-plymouth
+        link-start-plymouth = pkgs.callPackage ./pkgs/link-start-plymouth/package.nix { };
         default = self.packages.${system}.triage;
       };
 
@@ -68,6 +71,7 @@
         kali-themes = final.callPackage ./pkgs/kali-themes/package.nix { };
         kali-menu = final.callPackage ./pkgs/kali-menu/package.nix { };
         kali-zshrc = final.callPackage ./pkgs/kali-zshrc/package.nix { };
+        kali-wallpapers = final.callPackage ./pkgs/kali-wallpapers/package.nix { };
       };
 
       # nix develop        → outils Nix
@@ -90,6 +94,8 @@
           kali-themes
           kali-menu
           kali-zshrc
+          kali-wallpapers
+          link-start-plymouth
           ;
       };
 

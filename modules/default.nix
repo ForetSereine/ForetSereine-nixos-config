@@ -3,9 +3,10 @@
   imports = [
     ./common.nix # nix, boot, langue, comptes, allègement
     ./secure-boot.nix # démarrage signé (lanzaboote), activé dans hosts/machine
+    ./boot-splash.nix # animation de démarrage « Link Start » (Plymouth)
     ./auto-upgrade.nix # mise à jour hebdomadaire
     ./disk.nix # disque système (choisi à l'installation), btrfs compressé
-    ./dual-boot.nix # Windows sur un autre disque : reboot-windows
+    ./dual-boot.nix # Windows sur un autre disque : dans le menu de démarrage
     ./network.nix # DHCP + DNS Cloudflare
     ./desktop.nix # son, Bluetooth, pilote graphique intégré, polices
     ./nvidia.nix # pilote NVIDIA si settings.nix le demande

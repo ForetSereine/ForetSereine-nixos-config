@@ -47,7 +47,7 @@ in
           package = kali;
         };
         iconTheme = {
-          name = "Flat-Remix-Blue-Light";
+          name = "Flat-Remix-Purple-Light"; # icônes violettes de Kali Purple
           package = kali;
         };
         cursorTheme = {
@@ -151,6 +151,7 @@ in
     # Interface Kali
     kali-themes
     kali-menu
+    kali-wallpapers # tous les fonds d'écran de Kali (Paramètres du bureau)
     adwaita-icon-theme # curseur + icônes de repli de Flat-Remix
     lxqt.qterminal # terminal par défaut de Kali
 

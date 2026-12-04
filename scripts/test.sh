@@ -25,6 +25,12 @@ case "$state" in
 esac
 check "racine en btrfs compressé" sh -c 'findmnt -no FSTYPE,OPTIONS / | grep -q "btrfs.*compress=zstd"'
 check "zram actif"                sh -c 'swapon --show | grep -q zram'
+check "animation de démarrage (Plymouth)" sh -c 'grep -qw splash /proc/cmdline'
+if sudo test -e /boot/EFI/Microsoft/Boot/bootmgfw.efi; then
+  ok "Windows dans le menu de démarrage"
+else
+  wn "Windows absent du menu de démarrage (pas de Windows, ou redémarrer une fois)"
+fi
 if command -v sbctl >/dev/null; then
   check "clés Secure Boot créées"   sudo test -e /var/lib/sbctl/keys/db/db.key
   check "démarrage signé (sbctl verify)" sh -c 'sudo sbctl verify 2>&1 | grep -q "✓"'
@@ -47,7 +53,7 @@ sec "3. Bureau"
 check "session XFCE"              sh -c '[ "${XDG_CURRENT_DESKTOP:-}" = XFCE ]'
 check "thème Kali-Dark"           sh -c 'xfconf-query -c xsettings -p /Net/ThemeName | grep -qx Kali-Dark'
 check "bordures Kali-Dark"        sh -c 'xfconf-query -c xfwm4 -p /general/theme | grep -qx Kali-Dark'
-check "icônes Flat-Remix de Kali" sh -c 'xfconf-query -c xsettings -p /Net/IconThemeName | grep -qx Flat-Remix-Blue-Dark'
+check "icônes violettes (Kali Purple)" sh -c 'xfconf-query -c xsettings -p /Net/IconThemeName | grep -qx Flat-Remix-Purple-Dark'
 check "menu au dragon"            sh -c 'xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon | grep -qx kali-panel-menu'
 check "menu Kali (catégories)"    test -e /etc/xdg/menus/applications-merged/kali-applications.menu
 check "nmap dans le menu Kali"    test -e /run/current-system/sw/share/applications/kali-nmap.desktop

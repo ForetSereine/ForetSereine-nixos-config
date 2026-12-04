@@ -14,7 +14,7 @@ Based on [joblinours](https://github.com/joblinours/NixOS_config)' config.
 | Setting | Value |
 |---|---|
 | Host / user | chosen at install time (default `kali`㉿`kali`, like Kali), stored in `settings.nix` |
-| Dual boot | Windows on another disk is left intact; `reboot-windows` to switch |
+| Boot | "Link Start" boot animation (Plymouth); NixOS / Windows boot menu (Windows on another disk is left intact) |
 | Desktop | XFCE with Kali's interface: Kali-Dark theme, dragon menu with Kali categories, qterminal, Kali's zsh, Kali login screen |
 | Tools | ~270 Kali tools, sorted into the menu categories (01 - Reconnaissance → 16 - Services) |
 | Apps | "Software" app store + Flathub (Discord, Spotify, OBS…) |
@@ -32,9 +32,10 @@ hosts/machine/          default.nix (disk, options) + hardware-configuration.nix
 modules/
   common.nix            nix, boot, locale, keyboard, accounts, trimming
   secure-boot.nix       Secure Boot (lanzaboote, per-machine keys)
+  boot-splash.nix       "Link Start" boot animation (Plymouth)
   network.nix           DHCP + Cloudflare DNS
   disk.nix              system disk partitioning (disko)
-  dual-boot.nix         Windows on another disk: reboot-windows
+  dual-boot.nix         Windows (other disk) in the boot menu, reboot-windows
   desktop.nix           sound, Bluetooth, integrated GPU, fonts
   nvidia.nix            NVIDIA driver (recent: open modules; GTX 9xx/10xx: 580 branch)
   xfce.nix              XFCE + Kali interface (theme, menu, defaults, LightDM)
@@ -52,6 +53,8 @@ home/xfce.nix           Kali panel, theme, wallpaper, shortcuts
 pkgs/kali-themes        Kali's kali-themes package (themes, icons, wallpapers, defaults)
 pkgs/kali-menu          Kali's kali-menu package (01 - Reconnaissance… categories)
 pkgs/kali-zshrc         Kali's .zshrc (kali-defaults package)
+pkgs/kali-wallpapers    every Kali wallpaper (2019.4 → 2026, BackTrack…)
+pkgs/link-start-plymouth  the boot animation (Plymouth script + generated images)
 scripts/                install.sh, test.sh
 ```
 
@@ -67,7 +70,7 @@ The **user name** and **host name** are asked by `install.sh` (stored in `settin
 
 ## Install
 
-Boot the NixOS 26.05 ISO in UEFI mode (NVIDIA card and black screen: pick the `nomodeset` entry in the ISO menu), connect to the network (`nmtui` for Wi-Fi), **switch the keyboard to the config's layout** (`sudo loadkeys be-latin1`, otherwise the passwords typed during install won't match), get this repository (`git clone` or a USB stick), then:
+Write the NixOS ISO to a USB stick **in DD mode** (Rufus: "Write in DD Image mode"; or balenaEtcher). In Rufus' ISO mode the ISO stops in "emergency mode" (`Expecting device /dev/disk/by-label/nixos-…`). Boot the NixOS ISO (26.05 or newer) in UEFI mode (NVIDIA card and black screen: pick the `nomodeset` entry in the ISO menu), connect to the network (`nmtui` for Wi-Fi), **switch the keyboard to the config's layout** (`sudo loadkeys be-latin1`, otherwise the passwords typed during install won't match), get this repository (`git clone` or a USB stick), then:
 
 ```bash
 sudo bash scripts/install.sh
@@ -85,11 +88,12 @@ bash ~/nixos-config/scripts/test.sh
 
 Everything comes from Kali's official repositories (gitlab.com/kalilinux), pinned to a fixed revision:
 
-- **Theme** Kali-Dark (GTK + window borders), Kali's Flat-Remix icons, Cantarell + Fira Code fonts.
+- **Theme** Kali-Dark (GTK + window borders), **Kali Purple's purple icons** (Flat-Remix-Purple-Dark, with the purple dragon), Cantarell + Fira Code fonts. Kali's blue icons and the Kali-Purple themes are still available in Settings → Appearance.
 - **Whisker menu with the dragon** and Kali's categories: every installed tool shows up in its category by itself.
 - **Kali panel**: menu, show desktop, files, editor, browser, terminals, software center, workspaces 1 2 3 4, windows, cpu/mem/swap/net, VPN IP (click to copy), sound, notifications, battery, clock.
 - **qterminal** with the Kali-Dark color scheme, and **Kali's .zshrc**: `┌──(kali㉿kali)-[~]`, `Ctrl+P` toggles the one-line prompt.
-- Kali's **login screen** and **wallpapers**, Kali's shortcuts and screenshot script.
+- Kali's **login screen**, shortcuts and screenshot script.
+- **Every Kali wallpaper** (~125, 2019.4 to 2026, plus BackTrack and old Kali ones): right-click the desktop → Desktop Settings, they are all in the list (named `year-name`).
 
 Customize:
 
@@ -110,7 +114,8 @@ Customize:
 
 Secure Boot uses [lanzaboote](https://github.com/nix-community/lanzaboote): the kernel and initrd are signed with **keys generated on your machine** (`/var/lib/sbctl`, root-only, never in this repository). Microsoft's keys are kept so that option ROMs (GPU, network cards) and firmware keep booting.
 
-1. **BIOS in Setup Mode**, before or after installing. On a ThinkPad: `F1` at boot → Security → Secure Boot → **Reset to Setup Mode** (or **Clear All Secure Boot Keys**), then Secure Boot **On**. On other PCs: "Delete all keys", "Clear Secure Boot keys" or "Custom mode".
+1. **BIOS in Setup Mode**, before or after installing. On a ThinkPad: `F1` at boot → Security → Secure Boot → **Reset to Setup Mode** (or **Clear All Secure Boot Keys**), then Secure Boot **On**. On an **MSI** board: Del → F7 → Settings → Security → Secure Boot → Secure Boot Mode = **Custom** → Key Management → **Provision Factory Defaults = Disabled** (otherwise MSI restores its keys) then **Delete All Secure Boot Variables**. Elsewhere: "Delete all keys", "Clear Secure Boot keys" or "Custom mode".
+   `shim protocols not found` when booting the USB stick: the BIOS is not in Setup Mode yet.
 2. **First boot**: NixOS boots unsigned, generates the keys and prepares their enrollment (`generate-sb-keys`, `prepare-sb-auto-enroll`).
 3. **Reboot**: the boot menu enrolls the keys into the firmware (if it is in Setup Mode), and Secure Boot is on.
 4. Check:
@@ -127,12 +132,19 @@ bootctl status | grep "Secure Boot"
 - **Back up the keys** (to reinstall without going through the BIOS again): `sudo tar czf sbctl-keys.tar.gz -C /var/lib sbctl`, and keep it off the machine, somewhere safe.
 - Editing the kernel command line from the boot menu is disabled (it would bypass Secure Boot).
 
+## Boot animation
+
+From the end of the BIOS to the login screen: **LINK START**, light tunnel, flash, a **senses check** (Touch, Sight, Hearing, Taste, Smell… OK — shown in French), then **Bienvenue, \<user\>**. On shutdown: "DÉCONNEXION" and the tunnel. Original work (Plymouth); the images are generated at build time.
+
+- Change the phrase: `machine.bootSplash.phrase = "...";` in `hosts/machine/default.nix`. Disable: `machine.bootSplash.enable = false;`.
+- Try it without rebooting: `sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit`.
+
 ## Windows and NVIDIA
 
-**Windows on another disk** is left untouched, but it does not show up in the NixOS boot menu (which only sees its own disk).
+**Windows on another disk** is left untouched and added to the NixOS **boot menu** (5 seconds to choose, NixOS by default). On every boot, the `windows-boot-sync` service copies Windows' boot files (`EFI/Microsoft`, signed by Microsoft, so Secure Boot is fine) from the Windows EFI partition: it shows up **from the 2nd boot on** and stays current after Windows updates.
 
 - `reboot-windows` (or Menu → **Redémarrer sous Windows**): reboots into Windows once; NixOS stays the default.
-- Or the firmware boot menu at power-on (F12, F11 or F8 depending on the motherboard).
+- Or the firmware boot menu at power-on (F11 on MSI, F8 on ASUS, F12 elsewhere).
 - **BitLocker**: changing the Secure Boot keys (Setup Mode) can make Windows ask for its **recovery key** on the next boot. Write it down **before**: at https://aka.ms/myrecoverykey or in Windows with `manage-bde -protectors -get C:` (admin command prompt). Once entered, Windows won't ask again.
 - Windows keeps booting with Secure Boot on: Microsoft's keys are kept.
 - A Windows update may put itself first in the boot order: fix it in the BIOS, or `sudo efibootmgr` (list) then `sudo efibootmgr -o XXXX,YYYY` ("Linux Boot Manager" first).

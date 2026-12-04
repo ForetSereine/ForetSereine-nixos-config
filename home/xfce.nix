@@ -20,7 +20,9 @@ let
     else if builtins.pathExists ./wallpaper.png then
       ./wallpaper.png
     else
-      "${pkgs.kali-themes}/share/backgrounds/kali/kali-cubes.jpg";
+      # via le profil système : le choix du fond (Paramètres du bureau) ouvre
+      # alors le dossier avec TOUS les fonds de Kali (pkgs/kali-wallpapers)
+      "/run/current-system/sw/share/backgrounds/kali/kali-cubes.jpg";
   # ─────────────────────────────────────────────────────────────────
 
   kaliScripts = "${pkgs.kali-themes}/share/kali-themes";
@@ -103,7 +105,7 @@ in
     # ── Thème, icônes, polices : ceux de Kali ───────────────────────
     xsettings = {
       "Net/ThemeName" = "Kali-Dark";
-      "Net/IconThemeName" = "Flat-Remix-Blue-Dark";
+      "Net/IconThemeName" = "Flat-Remix-Purple-Dark"; # icônes violettes de Kali Purple (Blue : celles de Kali)
       "Gtk/CursorThemeName" = "Adwaita";
       "Gtk/CursorThemeSize" = 24;
       "Gtk/FontName" = "Cantarell 11";
