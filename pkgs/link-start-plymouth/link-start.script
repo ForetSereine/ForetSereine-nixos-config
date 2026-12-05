@@ -1,218 +1,234 @@
-# Link Start : animation de démarrage (thème Plymouth original).
-#  1. la phrase s'affiche au centre ;
-#  2. tunnel de traits lumineux qui accélère, puis flash blanc ;
-#  3. vérification des cinq sens, ligne par ligne ;
-#  4. « Bienvenue, <utilisateur> » ; le tunnel continue jusqu'à l'écran de connexion.
+# Link Start : animation de démarrage (création originale).
+#  0,0 s  écran noir : la phrase
+#  1,1 s  fond blanc : éclat de couleurs vives (eclat-*.png, 15 images/s)
+#  2,5 s  écran gris : vérification des sens
+#  4,6 s  flash blanc, puis tunnel de lumière bleue (tunnel-*.png, en boucle) :
+#         « Bienvenue, <utilisateur> », jusqu'à l'écran de connexion.
+# À l'arrêt : tunnel bleu et « DÉCONNEXION ».
 # Les marqueurs PHRASE, USER et HOST (entre @) sont remplacés par package.nix.
+# Les images font 960×540 : elles sont agrandies à la taille de l'écran.
 
-W = Window.GetWidth(0);
-H = Window.GetHeight(0);
-cx = Window.GetX(0) + W / 2;
-cy = Window.GetY(0) + H / 2;
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
 
 mode = Plymouth.GetMode();
 arret = (mode == "shutdown" || mode == "reboot");
 
-# Taille du texte proportionnelle à l'écran (référence : 1080 lignes)
-k = H / 1080;
-if (k < 0.6) k = 0.6;
-fun police(taille, gras) {
+NE = 20; # images de l'éclat
+NT = 12; # images du tunnel (boucle)
+for (i = 0; i < NE; i = i + 1) eclat[i] = Image("eclat-" + i + ".png");
+for (i = 0; i < NT; i = i + 1) {
+  tunnel[i] = Image("tunnel-" + i + ".png");
+  tunnel_W[i] = 0;
+}
+img_blanc = Image("blanc.png");
+img_gris = Image("gris.png");
+
+# Calques, du fond vers l'avant
+fond.sprite = Sprite();   # image animée plein écran (éclat ou tunnel)
+fond.sprite.SetZ(0);
+fond.courante = "";
+uni.sprite = Sprite();    # aplat plein écran (blanc ou gris)
+uni.sprite.SetZ(5);
+uni.courant = "";
+
+fun texte(chaine, r, g, b, taille, gras) {
   p = "Sans ";
   if (gras) p = "Sans Bold ";
-  return p + Math.Int(taille * k);
+  return Image.Text(chaine, r, g, b, 1, p + Math.Int(taille * k));
 }
-
-# ── Tunnel ───────────────────────────────────────────────────────────────
-couleurs[0] = "cyan"; couleurs[1] = "bleu"; couleurs[2] = "violet";
-couleurs[3] = "rose"; couleurs[4] = "rouge"; couleurs[5] = "orange";
-couleurs[6] = "jaune"; couleurs[7] = "vert"; couleurs[8] = "blanc";
-for (c = 0; c < 9; c = c + 1) {
-  img[c].s = Image("trait-" + couleurs[c] + "-s.png");
-  img[c].m = Image("trait-" + couleurs[c] + "-m.png");
-  img[c].l = Image("trait-" + couleurs[c] + "-l.png");
-}
-
-R = Math.Sqrt(W * W + H * H) / 2 + 60; # au-delà : hors de l'écran
-N = 84;
-for (i = 0; i < N; i = i + 1) {
-  a = Math.Random() * 2 * Math.Pi;
-  c = Math.Int(Math.Random() * 9);
-  if (c > 8) c = 8;
-  t[i].cos = Math.Cos(a);
-  t[i].sin = Math.Sin(a);
-  t[i].s = img[c].s.Rotate(a);
-  t[i].m = img[c].m.Rotate(a);
-  t[i].l = img[c].l.Rotate(a);
-  t[i].d = Math.Random() * R;
-  t[i].v = 0.6 + Math.Random() * 0.9;
-  t[i].taille = "";
-  t[i].w = 0;
-  t[i].sprite = Sprite();
-  t[i].sprite.SetZ(10);
-  t[i].sprite.SetOpacity(0);
-}
-
-halo.image = Image("halo.png");
-halo.sprite = Sprite(halo.image);
-halo.sprite.SetZ(5);
-halo.sprite.SetOpacity(0);
-
-flash.sprite = Sprite(Image("blanc.png").Scale(W, H));
-flash.sprite.SetPosition(Window.GetX(0), Window.GetY(0), 50);
-flash.sprite.SetOpacity(0);
-
-# ── Textes ───────────────────────────────────────────────────────────────
-fun texte(chaine, r, g, b, taille, gras) {
-  return Image.Text(chaine, r, g, b, 1, police(taille, gras));
-}
-fun centrer(sprite, image, y, z) {
+fun placer(sprite, image, x, y, z) { # x, y : centre
   sprite.SetImage(image);
-  sprite.SetPosition(cx - image.GetWidth() / 2, y - image.GetHeight() / 2, z);
+  sprite.SetPosition(x - image.GetWidth() / 2, y - image.GetHeight() / 2, z);
 }
 
 phrase.sprite = Sprite();
-if (arret) centrer(phrase.sprite, texte("DÉCONNEXION", 1, 1, 1, 56, 1), cy, 60);
-else centrer(phrase.sprite, texte("@PHRASE@", 1, 1, 1, 64, 1), cy, 60);
-phrase.sprite.SetOpacity(0);
+titre.sprite = Sprite();
+for (i = 0; i < 5; i = i + 1) {
+  ligne[i].nom = Sprite();
+  ligne[i].ok = Sprite();
+}
+bienvenue.sprite = Sprite();
+bienvenue.ombre = Sprite();
+bienvenue.bande = Sprite();
+img_bande = Image("bande.png");
+machine.sprite = Sprite();
+message.sprite = Sprite();
+saisie.sprite = Sprite();
 
 sens[0] = "Toucher ..............";
 sens[1] = "Vue ..................";
 sens[2] = "Ouïe .................";
 sens[3] = "Goût .................";
 sens[4] = "Odorat ...............";
-# même nombre de caractères partout : alignés en police à chasse fixe
-largeur = texte(sens[4] + "  OK", 1, 1, 1, 30, 0).GetWidth();
-gauche = cx - largeur / 2;
-haut = cy - 150 * k;
 
-titre.sprite = Sprite();
-titre.image = texte("VÉRIFICATION DES SENS", 0.35, 0.8, 1, 24, 1);
-titre.sprite.SetImage(titre.image);
-titre.sprite.SetPosition(gauche, haut - 60 * k, 40);
-titre.sprite.SetOpacity(0);
+# ── Mise en page (au démarrage, et quand un écran apparaît ou change) ───
+fun mise_en_page() {
+  global.W = Window.GetWidth(0);
+  global.H = Window.GetHeight(0);
+  if (!W) return 0; # pas encore d'écran
+  global.X0 = Window.GetX(0);
+  global.Y0 = Window.GetY(0);
+  global.cx = X0 + W / 2;
+  global.cy = Y0 + H / 2;
+  global.k = H / 1080; # taille du texte proportionnelle à l'écran
+  if (k < 0.6) global.k = 0.6;
 
-for (i = 0; i < 5; i = i + 1) {
-  ligne[i].nom = Sprite(texte(sens[i], 0.9, 0.95, 1, 30, 0));
-  ligne[i].nom.SetPosition(gauche, haut + i * 48 * k, 40);
-  ligne[i].nom.SetOpacity(0);
-  ok = texte("OK", 0.35, 1, 0.55, 30, 1);
-  ligne[i].ok = Sprite(ok);
-  ligne[i].ok.SetPosition(gauche + largeur - ok.GetWidth(), haut + i * 48 * k, 40);
-  ligne[i].ok.SetOpacity(0);
+  global.fond.courante = ""; # images plein écran à recalculer
+  global.uni.courant = "";
+
+  if (arret) placer(phrase.sprite, texte("DÉCONNEXION", 1, 1, 1, 56, 1), cx, cy, 60);
+  else placer(phrase.sprite, texte("@PHRASE@", 1, 1, 1, 64, 1), cx, cy, 60);
+
+  # Vérification des sens : texte sombre sur l'écran gris
+  largeur = texte(sens[4] + "  OK", 0, 0, 0, 50, 0).GetWidth();
+  gauche = cx - largeur / 2;
+  haut = cy - 170 * k;
+  t = texte("VÉRIFICATION DES SENS", 0.1, 0.1, 0.12, 44, 1);
+  titre.sprite.SetImage(t);
+  titre.sprite.SetPosition(gauche, haut - 110 * k, 40);
+  for (i = 0; i < 5; i = i + 1) {
+    ligne[i].nom.SetImage(texte(sens[i], 0.12, 0.12, 0.14, 50, 0));
+    ligne[i].nom.SetPosition(gauche, haut + i * 76 * k, 40);
+    ok = texte("OK", 0.02, 0.42, 0.12, 50, 1);
+    ligne[i].ok.SetImage(ok);
+    ligne[i].ok.SetPosition(gauche + largeur - ok.GetWidth(), haut + i * 76 * k, 40);
+  }
+
+  # Bienvenue : blanc avec une ombre bleu nuit, sur le tunnel
+  placer(bienvenue.sprite, texte("Bienvenue, @USER@", 1, 1, 1, 60, 1), cx, cy, 60);
+  ombre = texte("Bienvenue, @USER@", 0.02, 0.08, 0.3, 60, 1);
+  bienvenue.ombre.SetImage(ombre);
+  bienvenue.ombre.SetPosition(cx - ombre.GetWidth() / 2 + 3 * k, cy - ombre.GetHeight() / 2 + 3 * k, 59);
+  placer(machine.sprite, texte("@HOST@", 0.85, 0.95, 1, 26, 0), cx, cy + 70 * k, 60);
+  bande = img_bande.Scale(bienvenue.sprite.GetImage().GetWidth() + 360 * k, 190 * k);
+  placer(bienvenue.bande, bande, cx, cy + 25 * k, 55);
+  return 1;
 }
+Plymouth.SetDisplayHotplugFunction(mise_en_page);
 
-panneau.sprite = Sprite(Image("panneau.png").Scale(largeur + 120 * k, 5 * 48 * k + 140 * k));
-panneau.sprite.SetPosition(gauche - 60 * k, haut - 90 * k, 30);
-panneau.sprite.SetOpacity(0);
-
-bienvenue.sprite = Sprite();
-centrer(bienvenue.sprite, texte("Bienvenue, @USER@", 1, 1, 1, 46, 1), haut + 5 * 48 * k + 110 * k, 40);
-bienvenue.sprite.SetOpacity(0);
-machine.sprite = Sprite();
-centrer(machine.sprite, texte("@HOST@", 0.55, 0.6, 0.7, 22, 0), haut + 5 * 48 * k + 165 * k, 40);
-machine.sprite.SetOpacity(0);
-
-message.sprite = Sprite();
-message.sprite.SetZ(70);
-
-# ── Animation ────────────────────────────────────────────────────────────
-# Temps réel fourni par Plymouth (progression du démarrage) ; à défaut, on
-# compte les images (50 par seconde en théorie, moins sur une machine chargée).
-image_n = 0;
-temps = 0;
-temps_debut = -1;
-fun progression(duree, avancement) {
-  if (temps_debut < 0) global.temps_debut = duree;
-  global.temps = duree - temps_debut;
+# Image plein écran du calque animé (recalculée seulement si elle change)
+fun montrer_fond(nom, image) {
+  if (fond.courante != nom) {
+    global.fond.courante = nom;
+    fond.sprite.SetImage(image.Scale(W, H));
+    fond.sprite.SetPosition(X0, Y0, 0);
+  }
+  fond.sprite.SetOpacity(1);
 }
-Plymouth.SetBootProgressFunction(progression);
-halo.taille = 0;
+# Le tunnel tourne en boucle : ses images sont gardées à la taille de l'écran
+fun montrer_tunnel(n) {
+  if (tunnel_W[n] != W) {
+    global.tunnel_ecran[n] = tunnel[n].Scale(W, H);
+    global.tunnel_W[n] = W;
+  }
+  if (fond.courante != "t" + n) {
+    global.fond.courante = "t" + n;
+    fond.sprite.SetImage(tunnel_ecran[n]);
+    fond.sprite.SetPosition(X0, Y0, 0);
+  }
+  fond.sprite.SetOpacity(1);
+}
+fun montrer_uni(nom, image, opacite) {
+  if (uni.courant != nom) {
+    global.uni.courant = nom;
+    uni.sprite.SetImage(image.Scale(W, H));
+    uni.sprite.SetPosition(X0, Y0, 5);
+  }
+  uni.sprite.SetOpacity(opacite);
+}
 
 fun entre(x, a, b) { # 0 avant a, 1 après b, progressif entre les deux
   if (x <= a) return 0;
   if (x >= b) return 1;
   return (x - a) / (b - a);
 }
+fun boucle(x, n) { return x - Math.Int(x / n) * n; }
+
+# ── Horloge : démarre quand un écran est réellement affiché ─────────────
+# Temps réel fourni par Plymouth (durée depuis son lancement) ; en attendant
+# le premier, on compte les images (au plus 50 par seconde).
+temps = -1;
+debut_temps = -1;
+image_n = 0;
+pret = 0;
+fun progression(duree, avancement) {
+  # Les premiers appels valent 0 (compteur pas encore branché) : ignorés
+  if (duree > 0) global.temps = duree;
+}
+Plymouth.SetBootProgressFunction(progression);
 
 fun rafraichir() {
   global.image_n = image_n + 1;
-  s = Math.Max(temps, image_n / 50); # secondes écoulées
-
-  # 1. La phrase
-  phrase.sprite.SetOpacity(entre(s, 0, 0.3) * (1 - entre(s, 0.85, 1.15)));
-
-  # 2. Tunnel : accélère, puis ralentit derrière la vérification
-  if (arret) {
-    vitesse = 10;
-    opacite = entre(s, 0.6, 1.2);
-  } else {
-    vitesse = 3 + 30 * entre(s, 0.7, 2.1) - 20 * entre(s, 2.3, 3.2);
-    opacite = entre(s, 0.7, 1.1) * (1 - 0.55 * entre(s, 2.2, 2.6));
-  }
-  halo.sprite.SetOpacity(opacite * (0.55 + 0.15 * Math.Sin(s * 6)));
-  hs = Math.Int(140 * k + 120 * k * entre(s, 0.7, 2.1));
-  if (hs != halo.taille) { # redimensionner coûte cher : seulement si ça change
-    halo.taille = hs;
-    halo.sprite.SetImage(halo.image.Scale(hs * 2, hs * 2));
-    halo.sprite.SetPosition(cx - hs, cy - hs, 5);
-  }
-
-  for (i = 0; i < N; i = i + 1) {
-    d = t[i].d + vitesse * t[i].v * (0.12 + t[i].d / R) * k * 1.6;
-    if (d > R) d = Math.Random() * 40 * k;
-    t[i].d = d;
-    if (d < R * 0.2) taille = "s";
-    else if (d < R * 0.5) taille = "m";
-    else taille = "l";
-    if (taille != t[i].taille) {
-      t[i].taille = taille;
-      if (taille == "s") im = t[i].s;
-      else if (taille == "m") im = t[i].m;
-      else im = t[i].l;
-      t[i].sprite.SetImage(im);
-      t[i].w = im.GetWidth(); # image carrée
+  if (!pret) {
+    if (mise_en_page()) {
+      global.pret = 1;
+      global.debut_image = image_n;
     }
-    t[i].sprite.SetX(cx + t[i].cos * d - t[i].w / 2);
-    t[i].sprite.SetY(cy + t[i].sin * d - t[i].w / 2);
-    t[i].sprite.SetOpacity(opacite * entre(d, 0, R * 0.12));
   }
-
-  if (!arret) apparitions(s);
+  if (pret) {
+    s = (image_n - debut_image) / 50;
+    # Premier temps réel reçu : on aligne l'origine sur l'animation en cours
+    if (temps >= 0 && debut_temps < 0) global.debut_temps = temps - s;
+    if (debut_temps >= 0) s = Math.Max(temps - debut_temps, s);
+    animer(s);
+  }
 }
 Plymouth.SetRefreshFunction(rafraichir);
 
-fun apparitions(s) {
-  # Flash blanc à la sortie du tunnel
-  flash.sprite.SetOpacity(entre(s, 1.9, 2.1) * (1 - entre(s, 2.1, 2.6)));
-
-  # 3. Vérification des sens
-  panneau.sprite.SetOpacity(entre(s, 2.3, 2.6));
-  titre.sprite.SetOpacity(entre(s, 2.4, 2.6));
-  for (i = 0; i < 5; i = i + 1) {
-    debut = 2.6 + i * 0.3;
-    ligne[i].nom.SetOpacity(entre(s, debut, debut + 0.1));
-    ligne[i].ok.SetOpacity(entre(s, debut + 0.18, debut + 0.22));
+fun animer(s) {
+  if (arret) {
+    montrer_tunnel(Math.Int(boucle(s * 12, NT)));
+    uni.sprite.SetOpacity(0);
+    phrase.sprite.SetOpacity(entre(s, 0.2, 0.6));
+    return 0;
   }
 
-  # 4. Bienvenue
-  bienvenue.sprite.SetOpacity(entre(s, 4.3, 4.7));
-  machine.sprite.SetOpacity(entre(s, 4.5, 4.9));
+  # 1. La phrase, sur fond noir
+  phrase.sprite.SetOpacity(entre(s, 0, 0.2) * (1 - entre(s, 1.0, 1.1)));
+
+  # 2. Éclat de couleurs (fond blanc)
+  if (s < 1.1) fond.sprite.SetOpacity(0);
+  else if (s < 4.6) {
+    n = Math.Int((s - 1.1) * 15);
+    if (n > NE - 1) n = NE - 1;
+    montrer_fond("e" + n, eclat[n]);
+  } else {
+    # 4. Tunnel bleu, en boucle
+    montrer_tunnel(Math.Int(boucle((s - 4.6) * 12, NT)));
+  }
+
+  # 3. Écran gris (2,5 → 4,6 s), flash blanc au passage au tunnel
+  if (s >= 2.5 && s < 4.6) montrer_uni("gris", img_gris, entre(s, 2.5, 2.7));
+  else if (s >= 4.6) montrer_uni("blanc", img_blanc, 1 - entre(s, 4.65, 5.1));
+  else uni.sprite.SetOpacity(0);
+
+  gris_visible = (s >= 2.6 && s < 4.6);
+  titre.sprite.SetOpacity(gris_visible * entre(s, 2.7, 2.9));
+  for (i = 0; i < 5; i = i + 1) {
+    debut = 2.95 + i * 0.28;
+    ligne[i].nom.SetOpacity(gris_visible * entre(s, debut, debut + 0.08));
+    ligne[i].ok.SetOpacity(gris_visible * entre(s, debut + 0.16, debut + 0.2));
+  }
+
+  # 5. Bienvenue
+  b = entre(s, 5.0, 5.4);
+  bienvenue.sprite.SetOpacity(b);
+  bienvenue.ombre.SetOpacity(b * 0.8);
+  bienvenue.bande.SetOpacity(b);
+  machine.sprite.SetOpacity(entre(s, 5.2, 5.6));
 }
 
 # ── Messages et mot de passe (disque chiffré, vérification du disque…) ──
 fun afficher_message(texte_msg) {
-  centrer(message.sprite, texte(texte_msg, 0.8, 0.85, 0.9, 20, 0), Window.GetY(0) + H - 60 * k, 70);
+  placer(message.sprite, texte(texte_msg, 1, 1, 1, 20, 0), cx, Y0 + H - 60 * k, 70);
 }
 Plymouth.SetMessageFunction(afficher_message);
 
-saisie.sprite = Sprite();
-saisie.sprite.SetZ(80);
 fun demander_mot_de_passe(invite, nb) {
   etoiles = "";
   for (i = 0; i < nb; i = i + 1) etoiles = etoiles + "•";
-  centrer(saisie.sprite, texte(invite + "  " + etoiles, 1, 1, 1, 26, 0), Window.GetY(0) + H - 140 * k, 80);
+  placer(saisie.sprite, texte(invite + "  " + etoiles, 1, 1, 1, 26, 0), cx, Y0 + H - 140 * k, 80);
   saisie.sprite.SetOpacity(1);
 }
 Plymouth.SetDisplayPasswordFunction(demander_mot_de_passe);

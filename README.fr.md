@@ -91,7 +91,7 @@ Tout vient des dépôts officiels de Kali (gitlab.com/kalilinux), à une version
 - **Barre de Kali** : menu, bureau, fichiers, éditeur, navigateur, terminaux, logithèque, bureaux 1 2 3 4, fenêtres, cpu/mem/swap/net, IP du VPN (clic = copier), son, notifications, batterie, heure.
 - **qterminal** avec le schéma Kali-Dark, et le **.zshrc de Kali** : `┌──(kali㉿kali)-[~]`, `Ctrl+P` bascule l'invite sur une ligne.
 - **Écran de connexion** de Kali, raccourcis et captures d'écran de Kali.
-- **Tous les fonds d'écran de Kali** (~125, de 2019.4 à 2026, plus BackTrack et les anciens Kali) : clic droit sur le bureau → Paramètres du bureau, ils sont tous dans la liste (nommés `année-nom`).
+- **Tous les fonds d'écran de Kali** (~125, de 2019.4 à 2026, plus BackTrack et les anciens Kali), nommés `année-nom`, dans **`~/Images/Fonds Kali`** (raccourci vers `/run/current-system/sw/share/backgrounds/kali`). Clic droit sur le bureau → Paramètres du bureau → Dossier : ce dossier.
 
 Personnaliser :
 
@@ -132,7 +132,10 @@ bootctl status | grep "Secure Boot"
 
 ## Animation de démarrage
 
-De la fin du BIOS à l'écran de connexion : **LINK START**, tunnel de lumière, flash, **vérification des sens** (Toucher, Vue, Ouïe, Goût, Odorat… OK), puis **Bienvenue, \<utilisateur\>**. À l'arrêt : « DÉCONNEXION » et le tunnel. Création originale (Plymouth), les images sont générées à la construction.
+De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éclat de couleurs vives** sur fond blanc, écran gris avec la **vérification des sens** (Toucher, Vue, Ouïe, Goût, Odorat… OK), puis **tunnel de lumière bleue** et **Bienvenue, \<utilisateur\>**. À l'arrêt : « DÉCONNEXION » sur le tunnel. Création originale (Plymouth) aux couleurs de la scène ; les images sont générées à la construction.
+
+- Avec une carte NVIDIA, son pilote est chargé dès le début du démarrage, pour que l'animation s'affiche sans coupure.
+- L'écran de connexion attend que l'animation soit finie (10 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
 
 - Changer la phrase : `machine.bootSplash.phrase = "...";` dans `hosts/machine/default.nix`. Désactiver : `machine.bootSplash.enable = false;`.
 - Tester sans redémarrer : `sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit`.

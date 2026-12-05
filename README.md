@@ -93,7 +93,7 @@ Everything comes from Kali's official repositories (gitlab.com/kalilinux), pinne
 - **Kali panel**: menu, show desktop, files, editor, browser, terminals, software center, workspaces 1 2 3 4, windows, cpu/mem/swap/net, VPN IP (click to copy), sound, notifications, battery, clock.
 - **qterminal** with the Kali-Dark color scheme, and **Kali's .zshrc**: `┌──(kali㉿kali)-[~]`, `Ctrl+P` toggles the one-line prompt.
 - Kali's **login screen**, shortcuts and screenshot script.
-- **Every Kali wallpaper** (~125, 2019.4 to 2026, plus BackTrack and old Kali ones): right-click the desktop → Desktop Settings, they are all in the list (named `year-name`).
+- **Every Kali wallpaper** (~125, 2019.4 to 2026, plus BackTrack and old Kali ones), named `year-name`, in **`~/Images/Fonds Kali`** (a shortcut to `/run/current-system/sw/share/backgrounds/kali`). Right-click the desktop → Desktop Settings → Folder: that folder.
 
 Customize:
 
@@ -134,7 +134,10 @@ bootctl status | grep "Secure Boot"
 
 ## Boot animation
 
-From the end of the BIOS to the login screen: **LINK START**, light tunnel, flash, a **senses check** (Touch, Sight, Hearing, Taste, Smell… OK — shown in French), then **Bienvenue, \<user\>**. On shutdown: "DÉCONNEXION" and the tunnel. Original work (Plymouth); the images are generated at build time.
+From the end of the BIOS to the login screen: **LINK START** on black, a **burst of vivid colors** on white, a grey screen with a **senses check** (Touch, Sight, Hearing, Taste, Smell… OK — shown in French), then a **blue light tunnel** and **Bienvenue, \<user\>**. On shutdown: "DÉCONNEXION" over the tunnel. Original work (Plymouth) in the colors of the scene; the images are generated at build time.
+
+- With an NVIDIA card its driver is loaded at the very start of boot, so the animation shows without a cut.
+- The login screen waits for the animation to finish (no earlier than 10 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
 
 - Change the phrase: `machine.bootSplash.phrase = "...";` in `hosts/machine/default.nix`. Disable: `machine.bootSplash.enable = false;`.
 - Try it without rebooting: `sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit`.

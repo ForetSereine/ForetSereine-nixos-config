@@ -10,6 +10,7 @@
 { config, lib, ... }:
 let
   cfg = config.machine.nvidia;
+  nv = config.hardware.nvidia;
 in
 {
   options.machine.nvidia = {
@@ -62,6 +63,25 @@ in
           nvidiaSettings = true; # outil « NVIDIA X Server Settings »
         };
       }
+      # PC fixe (l'écran est branché sur la NVIDIA) : pilote chargé dès le tout
+      # début du démarrage (« early KMS »). L'animation de démarrage s'affiche
+      # directement sur la carte, sans changement d'écran en cours de route
+      # (sinon : animation 1 seconde, puis écran noir).
+      (lib.mkIf (cfg.prime == null) {
+        boot.initrd.kernelModules = [
+          "nvidia"
+          "nvidia_modeset"
+          "nvidia_uvm"
+          "nvidia_drm"
+        ];
+        # Micrologiciel GSP (modules open) : indispensable au pilote, même au démarrage
+        boot.initrd.extraFirmwarePaths = lib.optionals nv.gsp.enable (
+          map (f: "nvidia/${nv.package.version}/${f}") [
+            "gsp_ga10x.bin"
+            "gsp_tu10x.bin"
+          ]
+        );
+      })
       (lib.mkIf (cfg.prime != null) {
         hardware.nvidia.prime = {
           offload.enable = true;

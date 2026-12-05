@@ -6,7 +6,12 @@
 #   | heure | verrouiller/déconnexion
 # Ces réglages sont réappliqués à chaque rebuild ; le reste de ce qui est changé à
 # la souris est conservé. Après le premier rebuild : `xfce4-panel -r`.
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   # ── À adapter ────────────────────────────────────────────────────
   # Kali met la barre en haut ; sur ta photo elle est en bas.
@@ -76,6 +81,11 @@ let
   '';
 in
 {
+  # Raccourci vers tous les fonds d'écran de Kali (pkgs/kali-wallpapers) :
+  # ~/Images/Fonds Kali → /run/current-system/sw/share/backgrounds/kali
+  home.file."Images/Fonds Kali".source =
+    config.lib.file.mkOutOfStoreSymlink "/run/current-system/sw/share/backgrounds/kali";
+
   xdg.configFile = {
     "xfce4/panel/launcher-5/kali-editor.desktop".text =
       launcher "Text Editor" "mousepad %F"

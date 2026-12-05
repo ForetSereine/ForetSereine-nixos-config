@@ -1,53 +1,167 @@
-# Génère les images du thème : traits lumineux colorés (plusieurs tailles),
-# halo central, carré blanc (flash) et carré sombre (panneau).
-# Les traits sont dessinés à l'horizontale au centre d'une image CARRÉE :
-# Plymouth fait tourner les images sans les agrandir.
+# Génère les images de l'animation (création originale) :
+#   eclat-<n>.png  : éclat de couleurs vives sur fond blanc (20 images, 15/s)
+#   tunnel-<n>.png : tunnel de lumière bleue, en boucle (12 images, 12/s)
+#   gris.png, blanc.png : fonds unis (vérification des sens, flash)
+# Petites images (960×540) : Plymouth les agrandit à la taille de l'écran.
+import math
+import random
 import sys
-from PIL import Image, ImageDraw, ImageFilter
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 out = sys.argv[1]
+W, H = 960, 540
+SS = 2  # suréchantillonnage : bords nets mais lissés
+CX, CY = W / 2, H / 2
+R = math.hypot(W, H) / 2 + 30
 
-COULEURS = {
-    "cyan": (80, 210, 255),
-    "bleu": (70, 120, 255),
-    "violet": (170, 100, 255),
-    "rose": (255, 90, 210),
-    "rouge": (255, 80, 80),
-    "orange": (255, 165, 50),
-    "jaune": (255, 235, 90),
-    "vert": (90, 255, 150),
-    "blanc": (235, 245, 255),
-}
-TAILLES = {"s": 96, "m": 192, "l": 320}
 
-for nom, (r, g, b) in COULEURS.items():
-    for t, n in TAILLES.items():
-        long = int(n * 0.86)
-        x0 = (n - long) // 2
-        ep = max(1, n // 80)  # épaisseur du cœur
-        halo = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-        coeur = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-        dh, dc = ImageDraw.Draw(halo), ImageDraw.Draw(coeur)
-        for i in range(long):
-            f = (i / long) ** 1.6  # queue transparente côté centre, tête brillante
-            x = x0 + i
-            dh.line([(x, n // 2 - ep * 2), (x, n // 2 + ep * 2)], fill=(r, g, b, int(200 * f)))
-            w = (r + 255 * 2) // 3, (g + 255 * 2) // 3, (b + 255 * 2) // 3
-            dc.line([(x, n // 2 - ep // 2), (x, n // 2 + ep // 2)], fill=(*w, int(255 * f)))
-        halo = halo.filter(ImageFilter.GaussianBlur(max(1.5, n / 70)))
-        Image.alpha_composite(halo, coeur).save(f"{out}/trait-{nom}-{t}.png")
+def fond_radial(centre, milieu, bord):
+    """Dégradé radial (centre → bord), à la taille de l'image."""
+    g = Image.radial_gradient("L").resize((W, W), Image.BICUBIC).crop((0, (W - H) // 2, W, (W + H) // 2))
+    img = ImageOps.colorize(g, black=centre, mid=milieu, white=bord)
+    # Léger bruit (tramage) : évite les anneaux visibles dans le dégradé
+    bruit = Image.effect_noise((W, H), 5).convert("RGB")
+    img = ImageChops.add(img, bruit, scale=1.0, offset=-128)
+    return img.convert("RGBA")
 
-# Halo central : dégradé radial blanc → transparent
-n = 512
-im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-px = im.load()
-for y in range(n):
-    for x in range(n):
-        d = ((x - n / 2) ** 2 + (y - n / 2) ** 2) ** 0.5 / (n / 2)
-        if d < 1:
-            a = (1 - d) ** 2.2
-            px[x, y] = (225, 240, 255, int(255 * a))
-im.save(f"{out}/halo.png")
 
-Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(f"{out}/blanc.png")
-Image.new("RGBA", (8, 8), (4, 8, 20, 200)).save(f"{out}/panneau.png")
+def coin(r, a, w):
+    return (CX * SS + r * SS * math.cos(a), CY * SS + r * SS * math.sin(a))
+
+
+def rayon(d, a, w_ext, r0, r1, couleur):
+    """Trait en forme de coin, de r0 à r1, qui s'élargit vers l'extérieur."""
+    w0 = w_ext * max(r0, 1) / R
+    w1 = w_ext * r1 / R
+    d.polygon([coin(r0, a - w0, 0), coin(r1, a - w1, 0), coin(r1, a + w1, 0), coin(r0, a + w0, 0)], fill=couleur)
+
+
+def lisser(calque):
+    return calque.resize((W, H), Image.LANCZOS)
+
+
+# ── Éclat de couleurs sur fond blanc ─────────────────────────────────
+VIVES = [
+    (232, 20, 200),  # magenta
+    (225, 228, 40),  # jaune
+    (70, 232, 70),  # vert
+    (40, 215, 215),  # cyan
+    (205, 20, 35),  # rouge
+    (25, 25, 30),  # noir
+    (125, 125, 130),  # gris
+    (245, 165, 185),  # rose
+    (150, 60, 230),  # violet
+]
+rng = random.Random(2026)
+blanc_fond = fond_radial((255, 255, 255), (246, 246, 246), (205, 205, 210))
+coins = []
+for _ in range(120):
+    coins.append(
+        dict(
+            a=rng.uniform(0, 2 * math.pi),
+            w=rng.uniform(0.03, 0.15),
+            c=rng.choice(VIVES),
+            t0=rng.uniform(0.05, 0.5),  # moment où il jaillit
+            v=rng.uniform(0.9, 1.6),  # vitesse
+            l=rng.uniform(0.45, 1.0),  # longueur
+        )
+    )
+NE = 20
+for f in range(NE):
+    p = f / (NE - 1)
+    calque = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(calque)
+    # Début : petit amas de points de couleur au centre
+    if p < 0.25:
+        n = int(6 + 40 * p)
+        for i in range(n):
+            a = rng.uniform(0, 2 * math.pi)
+            r = rng.uniform(0, 4 + 60 * p)
+            s = rng.uniform(1.5, 3.5 + 8 * p) * SS
+            x, y = coin(r, a, 0)
+            d.ellipse([x - s, y - s, x + s, y + s], fill=rng.choice(VIVES))
+    for k in coins:
+        t = (p - k["t0"]) * k["v"]
+        if t <= 0:
+            continue
+        r1 = R * 1.25 * min(1.0, t * 2.2) ** 1.4  # la pointe file vers l'extérieur
+        # Fin : le blanc envahit l'écran depuis le centre
+        fin = max(0.0, (p - 0.8) / 0.2)
+        r0 = max(r1 - R * k["l"], 0) + R * 1.3 * fin**1.3
+        if r1 - r0 > 2:
+            rayon(d, k["a"], k["w"], r0, r1, k["c"])
+    img = Image.alpha_composite(blanc_fond, lisser(calque))
+    # Étincelle blanche au centre
+    eclat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    de = ImageDraw.Draw(eclat)
+    taille = 10 + 30 * math.sin(math.pi * min(1, p * 1.2))
+    for a in range(0, 360, 45):
+        ar = math.radians(a + 10 * f)
+        l = taille * (1.0 if a % 90 == 0 else 0.55)
+        de.line([(CX, CY), (CX + l * math.cos(ar), CY + l * math.sin(ar))], fill=(255, 255, 255, 255), width=3)
+    eclat = Image.alpha_composite(eclat.filter(ImageFilter.GaussianBlur(4)), eclat)
+    img = Image.alpha_composite(img, eclat)
+    img.convert("RGB").save(f"{out}/eclat-{f}.png", optimize=True)
+
+# ── Tunnel de lumière bleue (boucle) ────────────────────────────────
+BLEUS = [
+    (255, 255, 255),
+    (205, 245, 255),
+    (120, 225, 255),
+    (60, 190, 255),
+    (40, 120, 245),
+    (20, 70, 210),
+]
+fond_bleu = fond_radial((235, 250, 255), (70, 190, 250), (12, 45, 165))
+traits = []
+for _ in range(150):
+    traits.append(
+        dict(
+            a=rng.uniform(0, 2 * math.pi),
+            w=rng.uniform(0.006, 0.045),
+            c=rng.choice(BLEUS),
+            ph=rng.random(),  # position dans le cycle
+            l=rng.uniform(0.25, 0.8),
+            al=rng.randint(110, 230),
+        )
+    )
+NT = 12
+for f in range(NT):
+    calque = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(calque)
+    for t in traits:
+        ph = (t["ph"] + f / NT) % 1.0  # boucle parfaite
+        r1 = R * 1.3 * ph**1.6
+        r0 = max(0.0, r1 - R * t["l"] * (0.3 + ph))
+        if r1 - r0 > 2:
+            rayon(d, t["a"], t["w"], r0, r1, (*t["c"], t["al"]))
+    traits_img = lisser(calque)
+    lueur = traits_img.filter(ImageFilter.GaussianBlur(6))  # halo autour des traits
+    img = Image.alpha_composite(fond_bleu, lueur)
+    img = Image.alpha_composite(img, traits_img)
+    # Cœur blanc qui palpite
+    coeur = Image.radial_gradient("L").resize((360, 360))
+    coeur = ImageOps.invert(coeur).point(lambda v: max(0, v - 70) * 255 // 185)
+    puls = 0.85 + 0.15 * math.sin(2 * math.pi * f / NT)
+    coeur = coeur.point(lambda v: int(v * puls))
+    blanc = Image.new("RGBA", (360, 360), (255, 255, 255, 0))
+    blanc.putalpha(coeur)
+    calque_coeur = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    calque_coeur.paste(blanc, (int(CX - 180), int(CY - 180)))
+    img = Image.alpha_composite(img, calque_coeur)
+    img.convert("RGB").save(f"{out}/tunnel-{f}.png", optimize=True)
+
+# ── Bandeau sombre derrière « Bienvenue » (lisible sur le cœur blanc) ──
+bande = Image.new("RGBA", (512, 64), (0, 0, 0, 0))
+pb = bande.load()
+for x in range(512):
+    a = int(150 * math.sin(math.pi * x / 511) ** 0.7)
+    for y in range(64):
+        v = 1 - abs(y - 31.5) / 32
+        pb[x, y] = (8, 28, 110, int(a * min(1.0, v * 2.5)))
+bande.save(f"{out}/bande.png")
+
+# ── Fonds unis ───────────────────────────────────────────────────────
+fond_radial((150, 150, 152), (140, 140, 142), (105, 105, 108)).convert("RGB").save(f"{out}/gris.png")
+Image.new("RGB", (8, 8), (255, 255, 255)).save(f"{out}/blanc.png")

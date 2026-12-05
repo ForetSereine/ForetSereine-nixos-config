@@ -25,6 +25,14 @@ in
       default = "LINK START";
       description = "Phrase affichée au début de l'animation.";
     };
+    dureeMin = lib.mkOption {
+      type = lib.types.int;
+      default = 10;
+      description = ''
+        Secondes depuis le démarrage du noyau avant l'écran de connexion :
+        laisse l'animation (≈ 6 s) se terminer sur un PC rapide. 0 = pas d'attente.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -45,12 +53,25 @@ in
     boot.kernelParams = [
       "quiet"
       "splash"
-      # Afficher l'animation tout de suite avec l'écran du BIOS (simpledrm), sans
-      # attendre le pilote graphique : avec une NVIDIA, le pilote arrive trop tard
-      # et l'écran de connexion apparaissait avant la fin de l'attente (8 s).
-      "plymouth.use-simpledrm"
       "udev.log_level=3"
       "systemd.show_status=auto"
-    ];
+    ]
+    # Sans NVIDIA sur l'écran (puce intégrée, portable Optimus) : utiliser tout de
+    # suite l'écran du BIOS (simpledrm) au lieu d'attendre 8 s le pilote graphique.
+    # Avec une NVIDIA sur l'écran, son pilote est chargé dès le début (nvidia.nix).
+    ++ lib.optional (
+      config.machine.nvidia.carte == "aucune" || config.machine.nvidia.prime != null
+    ) "plymouth.use-simpledrm";
+
+    # L'écran de connexion attend la fin de l'animation (PC rapide)
+    systemd.services.link-start-attente = lib.mkIf (cfg.dureeMin > 0) {
+      description = "Laisser l'animation de démarrage se terminer";
+      wantedBy = [ "display-manager.service" ];
+      before = [ "display-manager.service" ];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        while [ "$(cut -d. -f1 /proc/uptime)" -lt ${toString cfg.dureeMin} ]; do sleep 0.2; done
+      '';
+    };
   };
 }
