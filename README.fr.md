@@ -136,8 +136,9 @@ De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éc
 
 - Avec une carte NVIDIA, son pilote est chargé dès le début du démarrage, pour que l'animation s'affiche sans coupure.
 - **Écran de connexion assorti** : même tunnel bleu en fond (posé dès le démarrage de l'affichage, pour éviter l'écran noir), cadre bleu translucide à bord cyan (thème GTK `Link-Start`).
-- **Arrêt / redémarrage** : le tunnel parcouru à l'envers, **DÉCONNEXION**, « À bientôt » (ou « Redémarrage… à tout de suite »), puis fondu au noir (≈ 3 s).
-- L'écran de connexion attend que l'animation soit finie (10 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
+- **Arrêt / redémarrage** : vidéo plein écran jouée dans la session juste avant que l'affichage s'arrête : le tunnel parcouru à l'envers, **DÉCONNEXION**, « À bientôt » (ou « Redémarrage… à tout de suite »), puis fondu au noir (≈ 4 s). L'arrêt attend la vidéo grâce à un verrou « delay » de logind (`link-start-deconnexion`, lancé à l'ouverture de session).
+- L'animation dure environ 10 s ; l'écran de connexion attend qu'elle soit finie (15 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
+- Pas d'écran noir avant l'écran de connexion : comme sous Debian/Kali, c'est LightDM qui arrête l'animation au moment où il prend l'écran (sinon `plymouth-quit` l'arrêtait trop tôt).
 
 - Changer la phrase : `machine.bootSplash.phrase = "...";` dans `hosts/machine/default.nix`. Désactiver : `machine.bootSplash.enable = false;`.
 - Tester sans redémarrer : `sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit`.

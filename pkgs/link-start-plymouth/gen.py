@@ -181,3 +181,48 @@ CX, CY = W / 2, H / 2
 R = math.hypot(W, H) / 2 + 60
 fond_bleu = fond_radial((235, 250, 255), (70, 190, 250), (12, 45, 165))
 rendre_tunnel(0).convert("RGB").save(f"{out}/connexion.png", optimize=True)
+
+# ── Vidéos de déconnexion (jouées dans la session, juste avant l'arrêt) ──
+# Arguments : gen.py <sortie> <utilisateur> <police grasse> <police> <dossier images>
+if len(sys.argv) > 5:
+    import os
+
+    from PIL import ImageFont
+
+    nom, police_grasse, police, dossier = sys.argv[2:6]
+    W, H = 1280, 720
+    CX, CY = W / 2, H / 2
+    R = math.hypot(W, H) / 2 + 40
+    fond_bleu = fond_radial((235, 250, 255), (70, 190, 250), (12, 45, 165))
+    tunnel_hd = [rendre_tunnel(f) for f in range(NT)]
+    f_titre = ImageFont.truetype(police_grasse, 66)
+    f_sous = ImageFont.truetype(police, 30)
+    bande_hd = bande.resize((980, 190), Image.BICUBIC)
+    noir = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    blanc_hd = Image.new("RGBA", (W, H), (255, 255, 255, 255))
+
+    def entre(x, a, b):
+        return 0.0 if x <= a else 1.0 if x >= b else (x - a) / (b - a)
+
+    def video(sortie, sous_titre):
+        os.makedirs(sortie, exist_ok=True)
+        for i in range(45):  # 12 images/s : 3,75 s
+            t = i / 12
+            img = tunnel_hd[NT - 1 - i % NT].copy()  # tunnel à l'envers : on « ressort »
+            img = Image.blend(img, blanc_hd, 1 - entre(t, 0.0, 0.35))  # flash d'entrée
+            a = entre(t, 0.3, 0.7) * (1 - entre(t, 2.4, 2.9))
+            if a > 0:
+                calque = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                b = bande_hd.copy()
+                b.putalpha(b.getchannel("A").point(lambda v: int(v * a)))
+                calque.paste(b, (int(CX - 490), int(CY - 85)))
+                d = ImageDraw.Draw(calque)
+                d.text((CX + 3, CY - 22 + 3), "DÉCONNEXION", font=f_titre, anchor="mm", fill=(4, 16, 70, int(200 * a)))
+                d.text((CX, CY - 22), "DÉCONNEXION", font=f_titre, anchor="mm", fill=(255, 255, 255, int(255 * a)))
+                d.text((CX, CY + 45), sous_titre, font=f_sous, anchor="mm", fill=(225, 245, 255, int(255 * a)))
+                img = Image.alpha_composite(img, calque)
+            img = Image.blend(img, noir, entre(t, 2.5, 3.4))  # fondu au noir
+            img.convert("RGB").save(f"{sortie}/{i:03d}.png")
+
+    video(f"{dossier}/au-revoir", f"À bientôt, {nom}")
+    video(f"{dossier}/redemarrage", f"Redémarrage… à tout de suite, {nom}")

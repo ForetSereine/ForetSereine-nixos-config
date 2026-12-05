@@ -1,6 +1,7 @@
 # Animation de démarrage (Plymouth, pkgs/link-start-plymouth) : de la fin du
 # BIOS jusqu'à l'écran de connexion, qui reprend le même tunnel bleu (fond et
-# thème « Link-Start »). À l'arrêt / redémarrage : « DÉCONNEXION ».
+# thème « Link-Start »). À l'arrêt / redémarrage : vidéo « DÉCONNEXION », jouée
+# dans la session juste avant que l'affichage s'arrête (link-start-deconnexion).
 # Désactiver : machine.bootSplash.enable = false; dans hosts/machine/default.nix
 # Tester sans redémarrer : sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit
 {
@@ -18,6 +19,40 @@ let
     inherit (cfg) phrase;
   };
   fondConnexion = "${linkStart}/share/backgrounds/link-start/connexion.png";
+
+  # Lancé à l'ouverture de session. Prend un verrou « delay » de logind : à
+  # l'arrêt ou au redémarrage, l'arrêt attend (8 s au plus) que la vidéo de
+  # déconnexion soit jouée en plein écran, pendant que l'affichage marche encore.
+  deconnexion = pkgs.writeShellApplication {
+    name = "link-start-deconnexion";
+    runtimeInputs = with pkgs; [
+      systemd # systemd-inhibit, busctl
+      glib # gdbus
+      mpv
+      gnugrep
+    ];
+    text = ''
+      if [ "''${1:-}" != --verrou ]; then
+        exec systemd-inhibit --what=shutdown --mode=delay --who="Link Start" \
+          --why="Animation de déconnexion" -- "$0" --verrou
+      fi
+      while read -r ligne; do
+        case "$ligne" in
+          *PrepareForShutdown*true*)
+            video=${linkStart}/share/link-start/au-revoir.mp4
+            if busctl get-property org.freedesktop.login1 /org/freedesktop/login1 \
+              org.freedesktop.login1.Manager PreparingForShutdownWithMetadata 2>/dev/null |
+              grep -qE 'reboot|kexec'; then
+              video=${linkStart}/share/link-start/redemarrage.mp4
+            fi
+            mpv --fs --ontop --no-border --no-osc --no-osd-bar --no-input-default-bindings \
+              --no-audio --really-quiet --keep-open=no "$video" || true
+            exit 0 # libère le verrou : l'arrêt continue
+            ;;
+        esac
+      done < <(gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1)
+    '';
+  };
 in
 {
   options.machine.bootSplash = {
@@ -33,10 +68,10 @@ in
     };
     dureeMin = lib.mkOption {
       type = lib.types.int;
-      default = 10;
+      default = 15;
       description = ''
         Secondes depuis le démarrage du noyau avant l'écran de connexion :
-        laisse l'animation (≈ 6 s) se terminer sur un PC rapide. 0 = pas d'attente.
+        laisse l'animation (≈ 10 s) se terminer sur un PC rapide. 0 = pas d'attente.
       '';
     };
   };
@@ -94,30 +129,24 @@ in
       };
     };
 
-    # ── Arrêt / redémarrage : laisser le temps à « DÉCONNEXION » (≈ 3 s) ──
-    systemd.services.link-start-deconnexion = {
-      description = "Animation de déconnexion";
-      unitConfig.DefaultDependencies = false;
-      wantedBy = [
-        "poweroff.target"
-        "reboot.target"
-        "halt.target"
-      ];
-      after = [
-        "plymouth-poweroff.service"
-        "plymouth-reboot.service"
-        "plymouth-halt.service"
-      ];
-      before = [
-        "systemd-poweroff.service"
-        "systemd-reboot.service"
-        "systemd-halt.service"
-        "final.target"
-      ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.coreutils}/bin/sleep 3.3";
-      };
+    # ── Pas d'écran noir entre l'animation et l'écran de connexion ──
+    # Comme sous Debian/Kali : c'est LightDM qui arrête l'animation, au moment où
+    # il prend l'écran. Sans ça, plymouth-quit l'arrête dès la fin du démarrage
+    # des services, bien avant l'écran de connexion → écran noir entre les deux.
+    systemd.services.display-manager = {
+      conflicts = [ "plymouth-quit.service" ];
+      after = [ "plymouth-quit.service" ];
     };
+
+    # ── Arrêt / redémarrage : vidéo « DÉCONNEXION » dans la session ──
+    environment.etc."xdg/autostart/link-start-deconnexion.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Link Start (déconnexion)
+      Exec=${deconnexion}/bin/link-start-deconnexion
+      NoDisplay=true
+    '';
+    # Temps maximal accordé à la vidéo avant l'arrêt (3,75 s + lancement)
+    services.logind.settings.Login.InhibitDelayMaxSec = 8;
   };
 }

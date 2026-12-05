@@ -138,8 +138,9 @@ From the end of the BIOS to the login screen: **LINK START** on black, a **burst
 
 - With an NVIDIA card its driver is loaded at the very start of boot, so the animation shows without a cut.
 - **Matching login screen**: the same blue tunnel as background (set as soon as the display starts, to avoid a black screen), translucent blue frame with a cyan border (`Link-Start` GTK theme).
-- **Shutdown / reboot**: the tunnel played backwards, **DÉCONNEXION**, "À bientôt" (or "Redémarrage… à tout de suite"), then a fade to black (≈ 3 s).
-- The login screen waits for the animation to finish (no earlier than 10 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
+- **Shutdown / reboot**: a full-screen video played in the session right before the display stops: the tunnel played backwards, **DÉCONNEXION**, "À bientôt" (or "Redémarrage… à tout de suite"), then a fade to black (≈ 4 s). Shutdown waits for it through a logind "delay" inhibitor (`link-start-deconnexion`, started with the session).
+- The animation lasts about 10 s; the login screen waits for it to finish (no earlier than 15 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
+- No black screen before the login screen: as on Debian/Kali, LightDM stops the animation when it takes over the display (otherwise `plymouth-quit` stopped it too early).
 
 - Change the phrase: `machine.bootSplash.phrase = "...";` in `hosts/machine/default.nix`. Disable: `machine.bootSplash.enable = false;`.
 - Try it without rebooting: `sudo plymouthd; sudo plymouth show-splash; sleep 8; sudo plymouth quit`.

@@ -1,8 +1,8 @@
 # Link Start : animation de démarrage (création originale).
 #  0,0 s  écran noir : la phrase
-#  1,1 s  fond blanc : éclat de couleurs vives (eclat-*.png, 15 images/s)
-#  2,5 s  écran gris : vérification des sens
-#  4,6 s  flash blanc, puis tunnel de lumière bleue (tunnel-*.png, en boucle) :
+#  2,2 s  fond blanc : éclat de couleurs vives (eclat-*.png, 12 images/s)
+#  4,3 s  écran gris : vérification des sens (une ligne toutes les 0,5 s)
+#  8,6 s  flash blanc, puis tunnel de lumière bleue (tunnel-*.png, en boucle) :
 #         « Bienvenue, <utilisateur> », jusqu'à l'écran de connexion.
 # À l'arrêt / au redémarrage : tunnel bleu parcouru à l'envers, « DÉCONNEXION »,
 # « À bientôt, <utilisateur> », puis fondu au noir.
@@ -193,54 +193,59 @@ fun cacher_demarrage() { # textes du démarrage, inutiles à l'arrêt
   machine.sprite.SetOpacity(0);
 }
 
+# Déroulé du démarrage (secondes depuis l'apparition de l'écran)
+T_ECLAT = 2.2;               # fin de la phrase, début de l'éclat de couleurs
+IPS_ECLAT = 12;              # images par seconde de l'éclat
+T_BLANC = T_ECLAT + NE / IPS_ECLAT; # fin de l'éclat : écran blanc
+T_GRIS = T_BLANC + 0.4;      # écran gris : vérification des sens
+PAS_SENS = 0.5;              # une ligne toutes les 0,5 s
+T_TUNNEL = T_GRIS + 1.0 + 5 * PAS_SENS + 0.8; # flash blanc puis tunnel bleu
+
 fun animer(s) {
   if (arret) {
+    # L'animation de déconnexion est jouée dans la session, juste avant l'arrêt
+    # (link-start-deconnexion) ; ici, on reste sur le noir où elle se termine.
     cacher_demarrage();
-    # Tunnel parcouru à l'envers : on « ressort » du monde virtuel
-    montrer_tunnel(NT - 1 - Math.Int(boucle(s * 12, NT)));
-    texte_visible = entre(s, 0.15, 0.5) * (1 - entre(s, 2.5, 3.0));
-    phrase.sprite.SetOpacity(texte_visible);
-    au_revoir.sprite.SetOpacity(entre(s, 0.6, 0.9) * (1 - entre(s, 2.5, 3.0)));
-    bienvenue.bande.SetOpacity(texte_visible);
-    montrer_uni("noir", img_noir, entre(s, 2.4, 3.3)); # fondu au noir
+    phrase.sprite.SetOpacity(0);
+    au_revoir.sprite.SetOpacity(0);
+    bienvenue.bande.SetOpacity(0);
+    fond.sprite.SetOpacity(0);
+    uni.sprite.SetOpacity(0);
     return 0;
   }
 
   au_revoir.sprite.SetOpacity(0);
 
   # 1. La phrase, sur fond noir
-  phrase.sprite.SetOpacity(entre(s, 0, 0.2) * (1 - entre(s, 1.0, 1.1)));
+  phrase.sprite.SetOpacity(entre(s, 0.2, 0.6) * (1 - entre(s, T_ECLAT - 0.35, T_ECLAT - 0.05)));
 
-  # 2. Éclat de couleurs (fond blanc)
-  if (s < 1.1) fond.sprite.SetOpacity(0);
-  else if (s < 4.6) {
-    n = Math.Int((s - 1.1) * 15);
+  # 2. Éclat de couleurs (fond blanc), puis 4. tunnel bleu en boucle
+  if (s < T_ECLAT) fond.sprite.SetOpacity(0);
+  else if (s < T_TUNNEL) {
+    n = Math.Int((s - T_ECLAT) * IPS_ECLAT);
     if (n > NE - 1) n = NE - 1;
     montrer_fond("e" + n, eclat[n]);
-  } else {
-    # 4. Tunnel bleu, en boucle
-    montrer_tunnel(Math.Int(boucle((s - 4.6) * 12, NT)));
-  }
+  } else montrer_tunnel(Math.Int(boucle((s - T_TUNNEL) * 12, NT)));
 
-  # 3. Écran gris (2,5 → 4,6 s), flash blanc au passage au tunnel
-  if (s >= 2.5 && s < 4.6) montrer_uni("gris", img_gris, entre(s, 2.5, 2.7));
-  else if (s >= 4.6) montrer_uni("blanc", img_blanc, 1 - entre(s, 4.65, 5.1));
+  # 3. Écran gris, flash blanc au passage au tunnel
+  if (s >= T_GRIS && s < T_TUNNEL) montrer_uni("gris", img_gris, entre(s, T_GRIS, T_GRIS + 0.25));
+  else if (s >= T_TUNNEL) montrer_uni("blanc", img_blanc, 1 - entre(s, T_TUNNEL + 0.05, T_TUNNEL + 0.6));
   else uni.sprite.SetOpacity(0);
 
-  gris_visible = (s >= 2.6 && s < 4.6);
-  titre.sprite.SetOpacity(gris_visible * entre(s, 2.7, 2.9));
+  gris_visible = (s >= T_GRIS + 0.1 && s < T_TUNNEL);
+  titre.sprite.SetOpacity(gris_visible * entre(s, T_GRIS + 0.3, T_GRIS + 0.6));
   for (i = 0; i < 5; i = i + 1) {
-    debut = 2.95 + i * 0.28;
-    ligne[i].nom.SetOpacity(gris_visible * entre(s, debut, debut + 0.08));
-    ligne[i].ok.SetOpacity(gris_visible * entre(s, debut + 0.16, debut + 0.2));
+    debut = T_GRIS + 0.9 + i * PAS_SENS;
+    ligne[i].nom.SetOpacity(gris_visible * entre(s, debut, debut + 0.1));
+    ligne[i].ok.SetOpacity(gris_visible * entre(s, debut + 0.3, debut + 0.35));
   }
 
   # 5. Bienvenue
-  b = entre(s, 5.0, 5.4);
+  b = entre(s, T_TUNNEL + 0.5, T_TUNNEL + 1.0);
   bienvenue.sprite.SetOpacity(b);
   bienvenue.ombre.SetOpacity(b * 0.8);
   bienvenue.bande.SetOpacity(b);
-  machine.sprite.SetOpacity(entre(s, 5.2, 5.6));
+  machine.sprite.SetOpacity(entre(s, T_TUNNEL + 0.8, T_TUNNEL + 1.3));
 }
 
 # ── Messages et mot de passe (disque chiffré, vérification du disque…) ──

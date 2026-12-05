@@ -8,6 +8,8 @@
   stdenvNoCC,
   python3,
   kali-themes,
+  dejavu_fonts,
+  ffmpeg-headless,
   phrase ? "LINK START",
   username ? "kali",
   hostname ? "kali",
@@ -30,8 +32,17 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     d=$out/share/plymouth/themes/link-start
-    mkdir -p $d
-    python3 gen.py $d
+    mkdir -p $d $out/share/link-start
+    python3 gen.py $d ${lib.escapeShellArg username} \
+      ${dejavu_fonts}/share/fonts/truetype/DejaVuSans-Bold.ttf \
+      ${dejavu_fonts}/share/fonts/truetype/DejaVuSans.ttf \
+      images-video
+    # Vidéos de déconnexion (arrêt / redémarrage), jouées avant l'arrêt
+    for v in au-revoir redemarrage; do
+      ${lib.getExe' ffmpeg-headless "ffmpeg"} -v error -framerate 12 -i images-video/$v/%03d.png \
+        -c:v libx264 -pix_fmt yuv420p -r 25 -movflags +faststart \
+        -y $out/share/link-start/$v.mp4 2>&1 || exit 1
+    done
     # Écran de connexion : fond (le tunnel en grand) et thème GTK
     install -Dm644 $d/connexion.png $out/share/backgrounds/link-start/connexion.png
     rm $d/connexion.png
