@@ -145,10 +145,23 @@ in
     # Comme sous Debian/Kali : c'est LightDM qui arrête l'animation, au moment où
     # il prend l'écran. Sans ça, plymouth-quit l'arrête dès la fin du démarrage
     # des services, bien avant l'écran de connexion → écran noir entre les deux.
-    systemd.services.display-manager = {
-      conflicts = [ "plymouth-quit.service" ];
-      after = [ "plymouth-quit.service" ];
-    };
+    # plymouth-quit ne fait donc rien quand LightDM tourne ou va démarrer (il
+    # ne sert que si LightDM échoue). Surtout PAS de « conflicts » entre les
+    # deux : à chaque mise à jour, le démarrage de plymouth-quit arrêtait alors
+    # LightDM → écran noir, session fermée, et `maj` tué avant d'avoir écrit
+    # la nouvelle génération dans le menu de démarrage.
+    systemd.services.display-manager.after = [ "plymouth-quit.service" ];
+    systemd.services.plymouth-quit.serviceConfig.ExecStart = [
+      "" # remplace la commande d'origine (plymouth quit)
+      (pkgs.writeShellScript "plymouth-quit-sauf-lightdm" ''
+        if ${config.systemd.package}/bin/systemctl -q is-active display-manager.service ||
+          ${config.systemd.package}/bin/systemctl list-jobs --no-legend display-manager.service |
+          ${pkgs.gnugrep}/bin/grep -q .; then
+          exit 0 # LightDM arrête l'animation lui-même
+        fi
+        exec ${config.boot.plymouth.package}/bin/plymouth quit
+      '')
+    ];
 
     # ── Arrêt / redémarrage : vidéo « DÉCONNEXION » dans la session ──
     environment.etc."xdg/autostart/link-start-deconnexion.desktop".text = ''

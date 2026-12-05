@@ -32,7 +32,13 @@
         echo "→ Mise à jour des logiciels"
         nix flake update
         echo "→ Application"
-        nh os switch
+        # D'abord la nouvelle génération dans le menu de démarrage, PUIS à chaud :
+        # même si la session graphique se coupe pendant l'application à chaud,
+        # le prochain démarrage prend bien la nouvelle version.
+        # (`nh os switch` fait l'inverse : à chaud, puis le menu.)
+        nh os boot
+        sudo /nix/var/nix/profiles/system/bin/switch-to-configuration test ||
+          echo "⚠ Application à chaud incomplète : redémarrer pour la nouvelle version."
         echo "→ Logiciels installés avec apt"
         nix profile upgrade --all --impure || true
         if command -v distrobox >/dev/null && [ -n "$(distrobox list --no-color 2>/dev/null | tail -n +2)" ]; then
