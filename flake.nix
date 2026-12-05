@@ -61,7 +61,9 @@
         kali-zshrc = pkgs.callPackage ./pkgs/kali-zshrc/package.nix { };
         kali-wallpapers = pkgs.callPackage ./pkgs/kali-wallpapers/package.nix { };
         # Animation de démarrage : nix build .#link-start-plymouth
-        link-start-plymouth = pkgs.callPackage ./pkgs/link-start-plymouth/package.nix { };
+        link-start-plymouth = pkgs.callPackage ./pkgs/link-start-plymouth/package.nix {
+          inherit (self.packages.${system}) kali-themes;
+        };
         default = self.packages.${system}.triage;
       };
 

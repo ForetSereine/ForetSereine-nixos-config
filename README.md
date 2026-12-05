@@ -137,6 +137,8 @@ bootctl status | grep "Secure Boot"
 From the end of the BIOS to the login screen: **LINK START** on black, a **burst of vivid colors** on white, a grey screen with a **senses check** (Touch, Sight, Hearing, Taste, Smell… OK — shown in French), then a **blue light tunnel** and **Bienvenue, \<user\>**. On shutdown: "DÉCONNEXION" over the tunnel. Original work (Plymouth) in the colors of the scene; the images are generated at build time.
 
 - With an NVIDIA card its driver is loaded at the very start of boot, so the animation shows without a cut.
+- **Matching login screen**: the same blue tunnel as background (set as soon as the display starts, to avoid a black screen), translucent blue frame with a cyan border (`Link-Start` GTK theme).
+- **Shutdown / reboot**: the tunnel played backwards, **DÉCONNEXION**, "À bientôt" (or "Redémarrage… à tout de suite"), then a fade to black (≈ 3 s).
 - The login screen waits for the animation to finish (no earlier than 10 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
 
 - Change the phrase: `machine.bootSplash.phrase = "...";` in `hosts/machine/default.nix`. Disable: `machine.bootSplash.enable = false;`.
@@ -165,6 +167,21 @@ From the end of the BIOS to the login screen: **LINK START** on black, a **burst
 - The (unfree) NVIDIA driver is not in the NixOS binary cache: it is compiled on the machine at install time and on each kernel update (a few minutes).
 - Optimus laptop (integrated + NVIDIA): `prime` is filled in automatically; the display runs on the integrated GPU and `nvidia-offload <program>` runs a program on the NVIDIA card.
 - Check: `nvidia-smi`. Settings: Menu → **NVIDIA X Server Settings**.
+
+## Linux commands, `apt` and the Kali box
+
+The usual Kali/Debian commands are there: `ifconfig`, `netstat`, `killall`, `vim`, `zip`, `rsync`, `screen`, `tldr`, `man`, `lshw`, `smartctl`, `gparted`, NTFS (Windows disk), exFAT…
+
+NixOS does not use apt, but **`apt` (and `apt-get`) still works**, the NixOS way: `apt install vlc` installs it for you right away, `apt remove`, `apt search`, `apt show`, `apt list --installed`, `apt update`/`upgrade` (runs `maj`), `apt autoremove` (cleanup). Messages are in French.
+
+A package **not in NixOS** (Kali-specific): `apt install` offers to install it in the **Kali box**, a real Kali (distrobox + Docker) with the real apt; its commands go to `~/.local/bin` and its apps to the menu. `kali` opens a shell in that box. To make something a permanent part of the system, add it to `modules/apps.nix` instead.
+
+## Apps
+
+Google Chrome, Discord, Spotify, VS Code, VLC, Tor Browser, Firefox and mpv are installed.
+
+- **Snapchat** has no Linux app: its menu entry opens the web version in an app window.
+- **Claude Desktop**: Anthropic's official Linux build (beta) is a Debian/Ubuntu package. Run `installer-claude-desktop` once (or Menu → Installer Claude Desktop): it installs it in the Kali box from Anthropic's official apt repository (signing key checked), with a menu entry. Updates go through `maj`.
 
 ## Installing apps (software center)
 

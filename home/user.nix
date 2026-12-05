@@ -21,6 +21,7 @@
         git
         nh
       ];
+      runtimeEnv.NIXPKGS_ALLOW_UNFREE = "1";
       text = ''
         cd "$HOME/nixos-config"
         echo "→ Récupération de la config (GitHub)"
@@ -32,6 +33,12 @@
         nix flake update
         echo "→ Application"
         nh os switch
+        echo "→ Logiciels installés avec apt"
+        nix profile upgrade --all --impure || true
+        if command -v distrobox >/dev/null && [ -n "$(distrobox list --no-color 2>/dev/null | tail -n +2)" ]; then
+          echo "→ Boîte Kali (apt upgrade, dont Claude Desktop)"
+          distrobox upgrade --all || true
+        fi
         echo "✔ À jour. Nouveau noyau ou pilote : redémarrer pour l'utiliser."
       '';
     })

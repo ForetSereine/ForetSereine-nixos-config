@@ -2,6 +2,7 @@
 {
   imports = [
     ./common.nix # nix, boot, langue, comptes, allègement
+    ./linux-base.nix # commandes de base, `apt` façon NixOS, boîte Kali, Claude Desktop
     ./secure-boot.nix # démarrage signé (lanzaboote), activé dans hosts/machine
     ./boot-splash.nix # animation de démarrage « Link Start » (Plymouth)
     ./auto-upgrade.nix # mise à jour hebdomadaire

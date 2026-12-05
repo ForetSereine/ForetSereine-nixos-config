@@ -4,7 +4,8 @@
 #  2,5 s  écran gris : vérification des sens
 #  4,6 s  flash blanc, puis tunnel de lumière bleue (tunnel-*.png, en boucle) :
 #         « Bienvenue, <utilisateur> », jusqu'à l'écran de connexion.
-# À l'arrêt : tunnel bleu et « DÉCONNEXION ».
+# À l'arrêt / au redémarrage : tunnel bleu parcouru à l'envers, « DÉCONNEXION »,
+# « À bientôt, <utilisateur> », puis fondu au noir.
 # Les marqueurs PHRASE, USER et HOST (entre @) sont remplacés par package.nix.
 # Les images font 960×540 : elles sont agrandies à la taille de l'écran.
 
@@ -23,6 +24,7 @@ for (i = 0; i < NT; i = i + 1) {
 }
 img_blanc = Image("blanc.png");
 img_gris = Image("gris.png");
+img_noir = Image("noir.png");
 
 # Calques, du fond vers l'avant
 fond.sprite = Sprite();   # image animée plein écran (éclat ou tunnel)
@@ -53,6 +55,7 @@ bienvenue.ombre = Sprite();
 bienvenue.bande = Sprite();
 img_bande = Image("bande.png");
 machine.sprite = Sprite();
+au_revoir.sprite = Sprite();
 message.sprite = Sprite();
 saisie.sprite = Sprite();
 
@@ -77,8 +80,11 @@ fun mise_en_page() {
   global.fond.courante = ""; # images plein écran à recalculer
   global.uni.courant = "";
 
-  if (arret) placer(phrase.sprite, texte("DÉCONNEXION", 1, 1, 1, 56, 1), cx, cy, 60);
+  if (arret) placer(phrase.sprite, texte("DÉCONNEXION", 1, 1, 1, 60, 1), cx, cy - 10 * k, 60);
   else placer(phrase.sprite, texte("@PHRASE@", 1, 1, 1, 64, 1), cx, cy, 60);
+  if (mode == "reboot") adieu = "Redémarrage… à tout de suite, @USER@";
+  else adieu = "À bientôt, @USER@";
+  placer(au_revoir.sprite, texte(adieu, 0.88, 0.97, 1, 28, 0), cx, cy + 62 * k, 60);
 
   # Vérification des sens : texte sombre sur l'écran gris
   largeur = texte(sens[4] + "  OK", 0, 0, 0, 50, 0).GetWidth();
@@ -176,13 +182,31 @@ fun rafraichir() {
 }
 Plymouth.SetRefreshFunction(rafraichir);
 
+fun cacher_demarrage() { # textes du démarrage, inutiles à l'arrêt
+  titre.sprite.SetOpacity(0);
+  for (i = 0; i < 5; i = i + 1) {
+    ligne[i].nom.SetOpacity(0);
+    ligne[i].ok.SetOpacity(0);
+  }
+  bienvenue.sprite.SetOpacity(0);
+  bienvenue.ombre.SetOpacity(0);
+  machine.sprite.SetOpacity(0);
+}
+
 fun animer(s) {
   if (arret) {
-    montrer_tunnel(Math.Int(boucle(s * 12, NT)));
-    uni.sprite.SetOpacity(0);
-    phrase.sprite.SetOpacity(entre(s, 0.2, 0.6));
+    cacher_demarrage();
+    # Tunnel parcouru à l'envers : on « ressort » du monde virtuel
+    montrer_tunnel(NT - 1 - Math.Int(boucle(s * 12, NT)));
+    texte_visible = entre(s, 0.15, 0.5) * (1 - entre(s, 2.5, 3.0));
+    phrase.sprite.SetOpacity(texte_visible);
+    au_revoir.sprite.SetOpacity(entre(s, 0.6, 0.9) * (1 - entre(s, 2.5, 3.0)));
+    bienvenue.bande.SetOpacity(texte_visible);
+    montrer_uni("noir", img_noir, entre(s, 2.4, 3.3)); # fondu au noir
     return 0;
   }
+
+  au_revoir.sprite.SetOpacity(0);
 
   # 1. La phrase, sur fond noir
   phrase.sprite.SetOpacity(entre(s, 0, 0.2) * (1 - entre(s, 1.0, 1.1)));

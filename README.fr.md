@@ -135,6 +135,8 @@ bootctl status | grep "Secure Boot"
 De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éclat de couleurs vives** sur fond blanc, écran gris avec la **vérification des sens** (Toucher, Vue, Ouïe, Goût, Odorat… OK), puis **tunnel de lumière bleue** et **Bienvenue, \<utilisateur\>**. À l'arrêt : « DÉCONNEXION » sur le tunnel. Création originale (Plymouth) aux couleurs de la scène ; les images sont générées à la construction.
 
 - Avec une carte NVIDIA, son pilote est chargé dès le début du démarrage, pour que l'animation s'affiche sans coupure.
+- **Écran de connexion assorti** : même tunnel bleu en fond (posé dès le démarrage de l'affichage, pour éviter l'écran noir), cadre bleu translucide à bord cyan (thème GTK `Link-Start`).
+- **Arrêt / redémarrage** : le tunnel parcouru à l'envers, **DÉCONNEXION**, « À bientôt » (ou « Redémarrage… à tout de suite »), puis fondu au noir (≈ 3 s).
 - L'écran de connexion attend que l'animation soit finie (10 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
 
 - Changer la phrase : `machine.bootSplash.phrase = "...";` dans `hosts/machine/default.nix`. Désactiver : `machine.bootSplash.enable = false;`.
@@ -163,6 +165,30 @@ De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éc
 - Le pilote NVIDIA (non libre) n'est pas dans le cache de NixOS : il est compilé sur la machine à l'installation et à chaque mise à jour du noyau (quelques minutes).
 - Portable Optimus (puce intégrée + NVIDIA) : `prime` est rempli tout seul ; l'écran tourne sur la puce intégrée, `nvidia-offload <programme>` lance un programme sur la NVIDIA.
 - Vérifier : `nvidia-smi`. Réglages : Menu → **NVIDIA X Server Settings**.
+
+## Commandes Linux, `apt` et boîte Kali
+
+Les commandes de base de Kali/Debian sont là : `ifconfig`, `netstat`, `killall`, `vim`, `zip`, `rsync`, `screen`, `tldr`, `man`, `lshw`, `smartctl`, `gparted`, NTFS (disque Windows), exFAT…
+
+NixOS n'utilise pas apt, mais **`apt` (et `apt-get`) fonctionne quand même**, à la façon de NixOS :
+
+| Commande | Ce qui se passe |
+|---|---|
+| `apt install vlc` | installé tout de suite pour toi (depuis NixOS) |
+| `apt remove vlc` | désinstallé |
+| `apt search vlc` / `apt show vlc` | recherche / description |
+| `apt list --installed` | ce que `apt install` a installé |
+| `apt update`, `apt upgrade` | tout mettre à jour (`maj`) |
+| `apt autoremove` | ménage des anciennes versions |
+
+Un paquet **absent de NixOS** (paquet propre à Kali) : `apt install` propose de l'installer dans la **boîte Kali**, un vrai Kali (distrobox + Docker) avec le vrai apt. Ses commandes arrivent dans `~/.local/bin` et ses applications dans le menu. `kali` ouvre un terminal dans cette boîte (`sudo apt install …` comme sur Kali). Pour qu'un logiciel fasse partie du système pour de bon, ajoute-le plutôt dans `modules/apps.nix`.
+
+## Applications
+
+Google Chrome, Discord, Spotify, VS Code, VLC, Tor Browser, Firefox, mpv sont installés.
+
+- **Snapchat** n'existe pas en application Linux : l'entrée du menu ouvre la version web dans une fenêtre d'application.
+- **Claude Desktop** : la version Linux officielle (bêta) d'Anthropic est un paquet Debian/Ubuntu. Lance une fois `installer-claude-desktop` (ou Menu → Installer Claude Desktop) : il l'installe dans la boîte Kali depuis le dépôt apt officiel d'Anthropic (clé de signature vérifiée), avec son entrée dans le menu. Les mises à jour passent par `maj`.
 
 ## Installer des applications (logithèque)
 

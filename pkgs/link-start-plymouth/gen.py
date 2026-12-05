@@ -127,7 +127,11 @@ for _ in range(150):
         )
     )
 NT = 12
-for f in range(NT):
+
+
+def rendre_tunnel(f):
+    """Image n° f du tunnel, à la taille courante (W × H)."""
+    e = W / 960  # facteur d'échelle (flous, cœur blanc)
     calque = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(calque)
     for t in traits:
@@ -137,20 +141,24 @@ for f in range(NT):
         if r1 - r0 > 2:
             rayon(d, t["a"], t["w"], r0, r1, (*t["c"], t["al"]))
     traits_img = lisser(calque)
-    lueur = traits_img.filter(ImageFilter.GaussianBlur(6))  # halo autour des traits
+    lueur = traits_img.filter(ImageFilter.GaussianBlur(6 * e))  # halo autour des traits
     img = Image.alpha_composite(fond_bleu, lueur)
     img = Image.alpha_composite(img, traits_img)
     # Cœur blanc qui palpite
-    coeur = Image.radial_gradient("L").resize((360, 360))
+    c = int(360 * e)
+    coeur = Image.radial_gradient("L").resize((c, c))
     coeur = ImageOps.invert(coeur).point(lambda v: max(0, v - 70) * 255 // 185)
     puls = 0.85 + 0.15 * math.sin(2 * math.pi * f / NT)
     coeur = coeur.point(lambda v: int(v * puls))
-    blanc = Image.new("RGBA", (360, 360), (255, 255, 255, 0))
+    blanc = Image.new("RGBA", (c, c), (255, 255, 255, 0))
     blanc.putalpha(coeur)
     calque_coeur = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    calque_coeur.paste(blanc, (int(CX - 180), int(CY - 180)))
-    img = Image.alpha_composite(img, calque_coeur)
-    img.convert("RGB").save(f"{out}/tunnel-{f}.png", optimize=True)
+    calque_coeur.paste(blanc, (int(CX - c / 2), int(CY - c / 2)))
+    return Image.alpha_composite(img, calque_coeur)
+
+
+for f in range(NT):
+    rendre_tunnel(f).convert("RGB").save(f"{out}/tunnel-{f}.png", optimize=True)
 
 # ── Bandeau sombre derrière « Bienvenue » (lisible sur le cœur blanc) ──
 bande = Image.new("RGBA", (512, 64), (0, 0, 0, 0))
@@ -165,3 +173,11 @@ bande.save(f"{out}/bande.png")
 # ── Fonds unis ───────────────────────────────────────────────────────
 fond_radial((150, 150, 152), (140, 140, 142), (105, 105, 108)).convert("RGB").save(f"{out}/gris.png")
 Image.new("RGB", (8, 8), (255, 255, 255)).save(f"{out}/blanc.png")
+Image.new("RGB", (8, 8), (0, 0, 0)).save(f"{out}/noir.png")
+
+# ── Fond de l'écran de connexion : le même tunnel, en 1920×1080 ────────
+W, H = 1920, 1080
+CX, CY = W / 2, H / 2
+R = math.hypot(W, H) / 2 + 60
+fond_bleu = fond_radial((235, 250, 255), (70, 190, 250), (12, 45, 165))
+rendre_tunnel(0).convert("RGB").save(f"{out}/connexion.png", optimize=True)
