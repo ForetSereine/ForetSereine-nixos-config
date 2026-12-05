@@ -26,16 +26,18 @@
 let
   cfg = config.machine.fondAnime;
   tunnel = "${config.machine.bootSplash.paquet}/share/link-start/fond-tunnel.mp4";
+  fenetreBureau = pkgs.callPackage ../pkgs/fenetre-bureau/package.nix { };
 
   fondAnime = pkgs.writeShellApplication {
     name = "fond-anime";
     runtimeInputs = with pkgs; [
-      xwinwrap
+      fenetreBureau
       mpv
       xrandr
       xfdesktop
       linux-wallpaperengine
       zenity
+      libnotify # notify-send
       procps
       util-linux # setsid
       gawk
@@ -48,25 +50,28 @@ let
       journal="$etat/journal.txt"
 
       usage() {
-        echo "fond-anime [tunnel | <vidéo ou GIF> | we <identifiant> | off | choisir]"
+        echo "fond-anime [tunnel | <vidéo ou GIF> | we <identifiant ou dossier> | off | choisir | diag]"
       }
       ecrans() { # « nom largeurxhauteur+x+y », un écran par ligne
         xrandr --listactivemonitors | awk 'NR > 1 { split($3, g, "[/x+]"); print $4, g[1] "x" g[3] "+" g[5] "+" g[6] }'
       }
       arreter() {
         pkill -f -- '--title=fond-anime' 2>/dev/null || true
-        pkill -x xwinwrap 2>/dev/null || true
+        pkill -f '[/ ]fenetre-bureau |^fenetre-bureau ' 2>/dev/null || true
+        pkill -x xwinwrap 2>/dev/null || true # anciennes versions
         pkill -f '[/ ]linux-wallpaperengine |^linux-wallpaperengine ' 2>/dev/null || true
       }
       sans_bureau() { xfdesktop --quit >/dev/null 2>&1 || true; }
       avec_bureau() { pgrep -x xfdesktop >/dev/null || setsid -f xfdesktop >/dev/null 2>&1; }
 
-      # Une vidéo / un GIF en boucle, sous les fenêtres, sur chaque écran
+      # Une vidéo / un GIF en boucle sur chaque écran, dans une fenêtre de type
+      # « bureau » : toujours sous la barre des tâches et toutes les fenêtres
       video() {
         arreter
         sans_bureau
         while read -r _ geo; do
-          setsid -f xwinwrap -g "$geo" -ov -ni -s -st -sp -b -nf -- \
+          IFS='x+' read -r l h x y <<<"$geo"
+          setsid -f fenetre-bureau "$x" "$y" "$l" "$h" -- \
             mpv -wid WID --title=fond-anime --loop=inf --no-audio --hwdec=auto \
             --panscan=1.0 --no-osc --no-osd-bar --no-input-default-bindings \
             --really-quiet "$1" >>"$journal" 2>&1
@@ -101,10 +106,34 @@ let
         if ! pgrep -f '[/ ]linux-wallpaperengine |^linux-wallpaperengine ' >/dev/null; then
           echo "✘ Wallpaper Engine n'a pas démarré (Wallpaper Engine installé dans Steam ? identifiant ?)" >&2
           tail -n 5 "$journal" >&2
-          echo "  → retour au tunnel" >&2
+          echo "  → retour au tunnel. Détails : fond-anime diag" >&2
+          notify-send -i preferences-desktop-wallpaper "Fond Wallpaper Engine introuvable" \
+            "Le tunnel bleu le remplace. Pour savoir pourquoi : fond-anime diag" 2>/dev/null || true
           video ${tunnel}
           return 1
         fi
+      }
+
+      diag() { # ce que fond-anime trouve, pour comprendre un fond qui ne s'affiche pas
+        echo "Choix : $(cat "$choix_fichier" 2>/dev/null || echo "(par défaut) "${lib.escapeShellArg cfg.parDefaut})"
+        echo "Écrans :"; ecrans | sed 's/^/  /'
+        echo "Disques Windows (lecture seule) :"
+        found=0
+        for m in /mnt/windows*; do
+          if mountpoint -q "$m"; then echo "  ✔ $m"; found=1; fi
+        done
+        [ "$found" = 1 ] || echo "  ✘ aucun (systemctl status windows-montage)"
+        echo "Dossiers Steam :"
+        steamapps | while read -r r; do
+          echo "  ✔ $r"
+          if [ -d "$r/common/wallpaper_engine/assets" ]; then echo "      ✔ Wallpaper Engine (assets)"; else echo "      ✘ pas de Wallpaper Engine ici"; fi
+          n=$(find "$r/workshop/content/431960" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+          echo "      fonds du Workshop : $n"
+          if [ -d "$r/workshop/content/431960/3463520581" ]; then echo "      ✔ Kirito x Asuna (3463520581)"; fi
+        done
+        [ -n "$(steamapps)" ] || echo "  ✘ aucun"
+        echo "Dernier journal ($journal) :"
+        tail -n 15 "$journal" 2>/dev/null | sed 's/^/  /'
       }
 
       demarrer() {
@@ -148,6 +177,7 @@ let
         on | demarrer) demarrer ;;
         session) sleep 3; demarrer ;; # ouverture de session : après le bureau XFCE
         choisir) choisir ;;
+        diag) diag ;;
         tunnel) echo tunnel >"$choix_fichier"; demarrer ;;
         off)
           echo off >"$choix_fichier"

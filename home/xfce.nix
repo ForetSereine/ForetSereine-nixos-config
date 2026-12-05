@@ -289,6 +289,9 @@ in
       "commands/custom/<Primary><Alt>f" = "exo-open --launch FileManager";
       "commands/custom/<Super>w" = "exo-open --launch WebBrowser";
       "commands/custom/<Super>l" = "xflock4";
+      # Fond d'écran animé : Super+F → choisir ; Super+Maj+F → l'arrêter (secours)
+      "commands/custom/<Super>f" = "fond-anime choisir";
+      "commands/custom/<Super><Shift>f" = "fond-anime off";
       "commands/custom/<Primary><Alt>l" = "xflock4";
       "commands/custom/<Primary><Shift>Escape" = "xfce4-taskmanager";
       "commands/custom/<Super>p" = "xfce4-display-settings --minimal";
