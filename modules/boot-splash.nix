@@ -66,6 +66,13 @@ in
       default = "LINK START";
       description = "Phrase affichée au début de l'animation.";
     };
+    paquet = lib.mkOption {
+      type = lib.types.package;
+      internal = true;
+      readOnly = true;
+      default = linkStart;
+      description = "Paquet Link Start (animation, écran de connexion, vidéos), pour les autres modules.";
+    };
     dureeMin = lib.mkOption {
       type = lib.types.int;
       default = 15;

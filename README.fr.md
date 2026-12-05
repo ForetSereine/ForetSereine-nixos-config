@@ -35,6 +35,8 @@ modules/
   network.nix           DHCP + DNS Cloudflare
   disk.nix              partitionnement du disque système
   dual-boot.nix         Windows (autre disque) dans le menu de démarrage, reboot-windows
+  fond-anime.nix        fond d'écran animé (tunnel, vidéos, Wallpaper Engine) + Steam
+  linux-base.nix        commandes de base, apt façon NixOS, boîte Kali, Claude Desktop
   desktop.nix           son, Bluetooth, pilote graphique intégré, polices
   nvidia.nix            pilote NVIDIA (récentes : modules open ; GTX 9xx/10xx : branche 580)
   xfce.nix              XFCE + interface Kali (thème, menu, réglages par défaut, LightDM)
@@ -166,6 +168,21 @@ De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éc
 - Le pilote NVIDIA (non libre) n'est pas dans le cache de NixOS : il est compilé sur la machine à l'installation et à chaque mise à jour du noyau (quelques minutes).
 - Portable Optimus (puce intégrée + NVIDIA) : `prime` est rempli tout seul ; l'écran tourne sur la puce intégrée, `nvidia-offload <programme>` lance un programme sur la NVIDIA.
 - Vérifier : `nvidia-smi`. Réglages : Menu → **NVIDIA X Server Settings**.
+
+## Fond d'écran animé (Wallpaper Engine)
+
+Par défaut, le bureau a un **fond animé** : le tunnel bleu de l'animation de démarrage, en boucle. **Menu → Fond d'écran animé** pour en changer :
+
+| Choix | En ligne de commande |
+|---|---|
+| Tunnel bleu (par défaut) | `fond-anime tunnel` |
+| Une vidéo ou un GIF (en boucle) | `fond-anime ~/Vidéos/fond.mp4` |
+| Un fond **Wallpaper Engine** (Steam) | `fond-anime we 1234567890` |
+| Fond fixe (les fonds de Kali) | `fond-anime off` |
+
+- Le choix est gardé et relancé à chaque session. Pendant un fond animé, le bureau XFCE (icônes, clic droit sur le bureau) est en pause ; `fond-anime off` le rétablit.
+- **Wallpaper Engine** est une appli payante de Steam (Windows), lue sous Linux par `linux-wallpaperengine`. Steam est installé : dans Steam, Paramètres → Compatibilité → activer Steam Play (Proton) pour tous les titres, installer Wallpaper Engine, s'abonner à des fonds dans son Workshop. L'identifiant est le nombre à la fin de l'adresse du fond.
+- Pas de fond animé par défaut : `machine.fondAnime.parDefaut = "off";` ; tout retirer (Steam compris) : `machine.fondAnime.enable = false;` (dans `hosts/machine/default.nix`).
 
 ## Commandes Linux, `apt` et boîte Kali
 

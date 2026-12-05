@@ -1,0 +1,190 @@
+# Fond d'écran animé, façon Wallpaper Engine.
+#   - par défaut : le tunnel bleu de l'animation de démarrage, en boucle ;
+#   - n'importe quelle vidéo ou GIF, en boucle (mpv) ;
+#   - les fonds Wallpaper Engine (Steam) avec linux-wallpaperengine.
+# Menu → « Fond d'écran animé » pour choisir, ou en ligne de commande :
+#   fond-anime                 relancer le fond choisi
+#   fond-anime ~/Vidéos/x.mp4  une vidéo ou un GIF
+#   fond-anime tunnel          le tunnel bleu (par défaut)
+#   fond-anime we 1234567890   un fond Wallpaper Engine (identifiant Steam Workshop)
+#   fond-anime off             fond d'écran fixe (Paramètres du bureau)
+# Le choix est gardé (~/.config/fond-anime/choix) et relancé à chaque session.
+# Pendant un fond animé, le bureau XFCE (icônes, clic droit) est mis en pause.
+#
+# Wallpaper Engine : appli payante de Steam (Windows). Dans Steam : activer
+# Steam Play (Proton) pour tous les jeux, installer Wallpaper Engine, s'abonner
+# à des fonds dans le Workshop ; l'identifiant est le nombre dans l'adresse.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.machine.fondAnime;
+  tunnel = "${config.machine.bootSplash.paquet}/share/link-start/fond-tunnel.mp4";
+
+  fondAnime = pkgs.writeShellApplication {
+    name = "fond-anime";
+    runtimeInputs = with pkgs; [
+      xwinwrap
+      mpv
+      xrandr
+      xfdesktop
+      linux-wallpaperengine
+      zenity
+      procps
+      util-linux # setsid
+      gawk
+      coreutils
+    ];
+    text = ''
+      etat="''${XDG_CONFIG_HOME:-$HOME/.config}/fond-anime"
+      mkdir -p "$etat"
+      choix_fichier="$etat/choix"
+      journal="$etat/journal.txt"
+
+      usage() {
+        echo "fond-anime [tunnel | <vidéo ou GIF> | we <identifiant> | off | choisir]"
+      }
+      ecrans() { # « nom largeurxhauteur+x+y », un écran par ligne
+        xrandr --listactivemonitors | awk 'NR > 1 { split($3, g, "[/x+]"); print $4, g[1] "x" g[3] "+" g[5] "+" g[6] }'
+      }
+      arreter() {
+        pkill -f -- '--title=fond-anime' 2>/dev/null || true
+        pkill -x xwinwrap 2>/dev/null || true
+        pkill -x linux-wallpaperengine 2>/dev/null || true
+      }
+      sans_bureau() { xfdesktop --quit >/dev/null 2>&1 || true; }
+      avec_bureau() { pgrep -x xfdesktop >/dev/null || setsid -f xfdesktop >/dev/null 2>&1; }
+
+      # Une vidéo / un GIF en boucle, sous les fenêtres, sur chaque écran
+      video() {
+        arreter
+        sans_bureau
+        while read -r _ geo; do
+          setsid -f xwinwrap -g "$geo" -ov -ni -s -st -sp -b -nf -- \
+            mpv -wid WID --title=fond-anime --loop=inf --no-audio --hwdec=auto \
+            --panscan=1.0 --no-osc --no-osd-bar --no-input-default-bindings \
+            --really-quiet "$1" >>"$journal" 2>&1
+        done < <(ecrans)
+      }
+
+      wallpaper_engine() {
+        arreter
+        sans_bureau
+        args=()
+        while read -r nom _; do args+=(--screen-root "$nom"); done < <(ecrans)
+        setsid -f linux-wallpaperengine "''${args[@]}" --silent --scaling fill "$1" >"$journal" 2>&1
+        sleep 4
+        if ! pgrep -x linux-wallpaperengine >/dev/null; then
+          echo "✘ Wallpaper Engine n'a pas démarré (Wallpaper Engine installé dans Steam ? identifiant ?)" >&2
+          tail -n 5 "$journal" >&2
+          echo "  → retour au tunnel" >&2
+          video ${tunnel}
+          return 1
+        fi
+      }
+
+      demarrer() {
+        choix=$(cat "$choix_fichier" 2>/dev/null || echo ${lib.escapeShellArg cfg.parDefaut})
+        case "$choix" in
+          off) arreter; avec_bureau ;;
+          we:*) wallpaper_engine "''${choix#we:}" ;;
+          tunnel | "") video ${tunnel} ;;
+          *) video "$choix" ;;
+        esac
+      }
+
+      choisir() { # fenêtre de choix (menu « Fond d'écran animé »)
+        r=$(zenity --list --title="Fond d'écran animé" --width=460 --height=300 \
+          --column=Choix "Tunnel bleu (par défaut)" "Une vidéo ou un GIF…" \
+          "Wallpaper Engine (Steam)…" "Fond fixe (arrêter l'animation)") || exit 0
+        case "$r" in
+          Tunnel*) echo tunnel >"$choix_fichier"; demarrer ;;
+          Une*)
+            f=$(zenity --file-selection --title="Vidéo ou GIF" \
+              --file-filter="Vidéos et GIF | *.mp4 *.webm *.mkv *.mov *.avi *.gif") || exit 0
+            readlink -f "$f" >"$choix_fichier"; demarrer ;;
+          Wallpaper*)
+            id=$(zenity --entry --title="Wallpaper Engine" \
+              --text="Identifiant du fond (Steam Workshop : le nombre dans l'adresse)") || exit 0
+            echo "we:$id" >"$choix_fichier"
+            demarrer || zenity --error --text="Wallpaper Engine n'a pas démarré : est-il installé dans Steam ?"
+            ;;
+          Fond*) echo off >"$choix_fichier"; arreter; avec_bureau ;;
+        esac
+      }
+
+      case "''${1:-on}" in
+        on | demarrer) demarrer ;;
+        session) sleep 3; demarrer ;; # ouverture de session : après le bureau XFCE
+        choisir) choisir ;;
+        tunnel) echo tunnel >"$choix_fichier"; demarrer ;;
+        off)
+          echo off >"$choix_fichier"
+          arreter
+          avec_bureau
+          echo "Fond animé arrêté : fond fixe (Paramètres du bureau)."
+          ;;
+        we)
+          [ -n "''${2:-}" ] || { echo "Usage : fond-anime we <identifiant ou dossier>" >&2; exit 1; }
+          echo "we:$2" >"$choix_fichier"
+          demarrer
+          ;;
+        -h | --help | aide) usage ;;
+        *)
+          [ -e "$1" ] || { echo "✘ Fichier introuvable : $1" >&2; usage; exit 1; }
+          readlink -f "$1" >"$choix_fichier"
+          demarrer
+          ;;
+      esac
+    '';
+  };
+in
+{
+  options.machine.fondAnime = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Fond d'écran animé (fond-anime), Steam et linux-wallpaperengine.";
+    };
+    parDefaut = lib.mkOption {
+      type = lib.types.str;
+      default = "tunnel";
+      example = "off";
+      description = ''
+        Fond tant que rien n'a été choisi : "tunnel", "off" (fond fixe), un
+        chemin de vidéo/GIF, ou "we:<identifiant>" (Wallpaper Engine).
+      '';
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    environment.systemPackages = [
+      fondAnime
+      pkgs.linux-wallpaperengine
+      (pkgs.makeDesktopItem {
+        name = "fond-anime";
+        desktopName = "Fond d'écran animé";
+        genericName = "Wallpaper Engine";
+        exec = "fond-anime choisir";
+        icon = "preferences-desktop-wallpaper";
+        categories = [
+          "Settings"
+          "DesktopSettings"
+        ];
+      })
+    ];
+    # Relancé à chaque ouverture de session
+    environment.etc."xdg/autostart/fond-anime.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Fond d'écran animé
+      Exec=${fondAnime}/bin/fond-anime session
+      NoDisplay=true
+    '';
+    # Steam : pour Wallpaper Engine (et les jeux)
+    programs.steam.enable = true;
+  };
+}

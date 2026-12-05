@@ -129,13 +129,13 @@ for _ in range(150):
 NT = 12
 
 
-def rendre_tunnel(f):
-    """Image n° f du tunnel, à la taille courante (W × H)."""
+def rendre_tunnel(f, n=NT):
+    """Image n° f (sur n) du tunnel, à la taille courante (W × H)."""
     e = W / 960  # facteur d'échelle (flous, cœur blanc)
     calque = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(calque)
     for t in traits:
-        ph = (t["ph"] + f / NT) % 1.0  # boucle parfaite
+        ph = (t["ph"] + f / n) % 1.0  # boucle parfaite
         r1 = R * 1.3 * ph**1.6
         r0 = max(0.0, r1 - R * t["l"] * (0.3 + ph))
         if r1 - r0 > 2:
@@ -148,7 +148,7 @@ def rendre_tunnel(f):
     c = int(360 * e)
     coeur = Image.radial_gradient("L").resize((c, c))
     coeur = ImageOps.invert(coeur).point(lambda v: max(0, v - 70) * 255 // 185)
-    puls = 0.85 + 0.15 * math.sin(2 * math.pi * f / NT)
+    puls = 0.85 + 0.15 * math.sin(2 * math.pi * f / n)
     coeur = coeur.point(lambda v: int(v * puls))
     blanc = Image.new("RGBA", (c, c), (255, 255, 255, 0))
     blanc.putalpha(coeur)
@@ -226,3 +226,13 @@ if len(sys.argv) > 5:
 
     video(f"{dossier}/au-revoir", f"À bientôt, {nom}")
     video(f"{dossier}/redemarrage", f"Redémarrage… à tout de suite, {nom}")
+
+    # Fond d'écran animé par défaut : le tunnel en boucle, 1920×1080,
+    # 36 images (24/s → boucle de 1,5 s sans coupure)
+    W, H = 1920, 1080
+    CX, CY = W / 2, H / 2
+    R = math.hypot(W, H) / 2 + 60
+    fond_bleu = fond_radial((235, 250, 255), (70, 190, 250), (12, 45, 165))
+    os.makedirs(f"{dossier}/fond-tunnel", exist_ok=True)
+    for i in range(36):
+        rendre_tunnel(i, 36).convert("RGB").save(f"{dossier}/fond-tunnel/{i:03d}.png")

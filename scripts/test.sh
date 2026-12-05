@@ -62,6 +62,7 @@ check "zshrc de Kali"             grep -q kali-zshrc "$HOME/.zshrc"
 check "outils Kali (msfconsole)"  command -v msfconsole
 check "outils Kali (sqlmap)"      command -v sqlmap
 check "logithèque installée"      command -v gnome-software
+check "fond animé (fond-anime), Steam" sh -c 'command -v fond-anime && command -v steam && command -v linux-wallpaperengine'
 check "apt (façon NixOS), kali"   sh -c 'command -v apt && command -v apt-get && command -v kali'
 check "Chrome, Discord, VS Code, Spotify, VLC, Tor" sh -c 'for c in google-chrome-stable discord code spotify vlc tor-browser; do command -v $c || exit 1; done'
 check "commandes de base (ifconfig, killall, vim…)" sh -c 'for c in ifconfig netstat killall vim zip rsync tldr; do command -v $c || exit 1; done'

@@ -36,6 +36,8 @@ modules/
   network.nix           DHCP + Cloudflare DNS
   disk.nix              system disk partitioning (disko)
   dual-boot.nix         Windows (other disk) in the boot menu, reboot-windows
+  fond-anime.nix        animated wallpaper (tunnel, videos, Wallpaper Engine) + Steam
+  linux-base.nix        basic commands, NixOS-style apt, Kali box, Claude Desktop
   desktop.nix           sound, Bluetooth, integrated GPU, fonts
   nvidia.nix            NVIDIA driver (recent: open modules; GTX 9xx/10xx: 580 branch)
   xfce.nix              XFCE + Kali interface (theme, menu, defaults, LightDM)
@@ -168,6 +170,14 @@ From the end of the BIOS to the login screen: **LINK START** on black, a **burst
 - The (unfree) NVIDIA driver is not in the NixOS binary cache: it is compiled on the machine at install time and on each kernel update (a few minutes).
 - Optimus laptop (integrated + NVIDIA): `prime` is filled in automatically; the display runs on the integrated GPU and `nvidia-offload <program>` runs a program on the NVIDIA card.
 - Check: `nvidia-smi`. Settings: Menu → **NVIDIA X Server Settings**.
+
+## Animated wallpaper (Wallpaper Engine)
+
+By default the desktop has an **animated wallpaper**: the blue tunnel from the boot animation, looping. **Menu → Fond d'écran animé** to change it, or: `fond-anime tunnel` (default), `fond-anime ~/Videos/bg.mp4` (any video or GIF, looping), `fond-anime we 1234567890` (a **Wallpaper Engine** wallpaper from Steam), `fond-anime off` (static wallpaper).
+
+- The choice is kept and restored on every login. While an animated wallpaper runs, the XFCE desktop (icons, desktop right-click) is paused; `fond-anime off` brings it back.
+- **Wallpaper Engine** is a paid Steam app (Windows), played on Linux by `linux-wallpaperengine`. Steam is installed: in Steam, Settings → Compatibility → enable Steam Play (Proton) for all titles, install Wallpaper Engine, subscribe to wallpapers in its Workshop. The ID is the number at the end of the wallpaper's URL.
+- No animated wallpaper by default: `machine.fondAnime.parDefaut = "off";`; remove it all (Steam included): `machine.fondAnime.enable = false;` (in `hosts/machine/default.nix`).
 
 ## Linux commands, `apt` and the Kali box
 
