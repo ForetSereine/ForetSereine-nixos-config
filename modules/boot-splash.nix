@@ -40,13 +40,15 @@ in
       # Police à chasse fixe : les lignes « Toucher …… OK » restent alignées
       font = "${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSansMono.ttf";
     };
-    # Plymouth dès le début (initrd systemd), sans texte de démarrage par-dessus
-    boot.initrd.systemd.enable = true;
-    boot.initrd.verbose = false;
+    # Sans texte de démarrage par-dessus l'animation
     boot.consoleLogLevel = 3;
     boot.kernelParams = [
       "quiet"
       "splash"
+      # Afficher l'animation tout de suite avec l'écran du BIOS (simpledrm), sans
+      # attendre le pilote graphique : avec une NVIDIA, le pilote arrive trop tard
+      # et l'écran de connexion apparaissait avant la fin de l'attente (8 s).
+      "plymouth.use-simpledrm"
       "udev.log_level=3"
       "systemd.show_status=auto"
     ];

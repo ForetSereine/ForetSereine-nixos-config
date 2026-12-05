@@ -1,5 +1,6 @@
 # Mise à jour automatique hebdomadaire (paquets, Oh My Zsh, plugins…).
-# 1. met à jour flake.lock dans ~/nixos-config (en tant qu'utilisateur) ;
+# 1. met à jour flake.lock dans ~/nixos-config (en tant qu'utilisateur ; pas de
+#    `git add` : un fichier suivi modifié suffit au flake, et `git pull` reste possible) ;
 # 2. construit le nouveau système et l'active AU PROCHAIN DÉMARRAGE (`boot`),
 #    sans toucher à la session en cours. Retour arrière possible au menu de boot.
 # Journal : journalctl -u auto-upgrade-hebdo
@@ -22,7 +23,6 @@ in
     serviceConfig.Type = "oneshot";
     script = ''
       runuser -u ${username} -- nix --extra-experimental-features "nix-command flakes" flake update --flake ${repo}
-      runuser -u ${username} -- git -C ${repo} add flake.lock
       nixos-rebuild boot --flake "${repo}#$(hostname)"
     '';
   };

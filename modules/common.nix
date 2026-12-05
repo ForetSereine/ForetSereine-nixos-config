@@ -47,9 +47,7 @@
 
   # ── Stockage ──────────────────────────────────────────────────────
   services.fstrim.enable = true; # TRIM hebdomadaire du NVMe
-  services.journald.extraConfig = ''
-    SystemMaxUse=200M
-  '';
+  services.journald.settings.Journal.SystemMaxUse = "200M";
   # Vérification mensuelle de l'intégrité btrfs
   services.btrfs.autoScrub = {
     enable = true;

@@ -7,7 +7,7 @@
 #
 # Absents de nixpkgs : beef-xss, sliver, spiderfoot, gvm (serveur complet), empire,
 # veil, wifiphisher, legion, dirsearch… → les utiliser via Exegol (Docker).
-# wapiti : cassé dans nixpkgs 26.05 (wapiti-arsenic exige packaging<26).
+# wapiti : cassé dans nixpkgs 26.05 et 26.11 (wapiti-arsenic exige packaging<26).
 {
   config,
   lib,
@@ -194,7 +194,7 @@
       darkstat
       dnschef
       driftnet
-      dsniff
+      # dsniff : marqué non sûr dans NixOS 26.11 (arpspoof : voir bettercap / ettercap)
       enum4linux
       enum4linux-ng
       fierce
@@ -227,7 +227,7 @@
       yersinia
 
       # ── 10 - Lateral Movement ───────────────────────────────────────
-      rdesktop
+      # rdesktop : retiré de NixOS 26.11 (abandonné) → freerdp
 
       # ── 11 - Collection ─────────────────────────────────────────────
       ettercap
@@ -322,7 +322,7 @@
       powershell
       shell-gpt
       snort
-      witnessme
+      # witnessme : cassé dans NixOS 26.11 (dépendance tensorflow) → eyewitness
     ];
   };
 }

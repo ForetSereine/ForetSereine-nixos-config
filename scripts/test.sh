@@ -15,7 +15,7 @@ sec() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 check() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else ko "$d"; fi; }
 
 sec "1. Système"
-check "NixOS 26.05"               grep -q '^26\.05' /run/current-system/nixos-version
+check "NixOS 26.11"               grep -q '^26\.11' /run/current-system/nixos-version
 check "utilisateur = $WANTUSER"   test "$(whoami)" = "$WANTUSER"
 state="$(systemctl is-system-running 2>/dev/null || true)"
 case "$state" in

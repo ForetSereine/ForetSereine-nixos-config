@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installation depuis l'ISO NixOS 26.05 (live, minimal ou graphique), démarrée en UEFI.
+# Installation depuis l'ISO NixOS (26.05 ou plus récente) (live, minimal ou graphique), démarrée en UEFI.
 # Depuis une copie du dépôt (clé USB, ou `git clone` de TON dépôt) :
 #   sudo bash scripts/install.sh
 #

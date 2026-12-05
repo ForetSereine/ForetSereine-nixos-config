@@ -2,7 +2,7 @@
 
 [🇫🇷 Français](README.fr.md) · 🇬🇧 English
 
-NixOS 26.05 that **really** looks like Kali Linux: the desktop is built from Kali's
+NixOS 26.11 that **really** looks like Kali Linux: the desktop is built from Kali's
 official packages (`kali-themes`, `kali-menu`, `kali-defaults`), plus **every Kali tool
 available in nixpkgs** (~270) and a **software center** to install apps in one click.
 
@@ -70,7 +70,7 @@ The **user name** and **host name** are asked by `install.sh` (stored in `settin
 
 ## Install
 
-Write the NixOS ISO to a USB stick **in DD mode** (Rufus: "Write in DD Image mode"; or balenaEtcher). In Rufus' ISO mode the ISO stops in "emergency mode" (`Expecting device /dev/disk/by-label/nixos-…`). Boot the NixOS ISO (26.05 or newer) in UEFI mode (NVIDIA card and black screen: pick the `nomodeset` entry in the ISO menu), connect to the network (`nmtui` for Wi-Fi), **switch the keyboard to the config's layout** (`sudo loadkeys be-latin1`, otherwise the passwords typed during install won't match), get this repository (`git clone` or a USB stick), then:
+Write the NixOS ISO to a USB stick **in DD mode** (Rufus: "Write in DD Image mode"; or balenaEtcher). In Rufus' ISO mode the ISO stops in "emergency mode" (`Expecting device /dev/disk/by-label/nixos-…`). Boot the NixOS ISO (26.11 recommended) in UEFI mode (NVIDIA card and black screen: pick the `nomodeset` entry in the ISO menu), connect to the network (`nmtui` for Wi-Fi), **switch the keyboard to the config's layout** (`sudo loadkeys be-latin1`, otherwise the passwords typed during install won't match), get this repository (`git clone` or a USB stick), then:
 
 ```bash
 sudo bash scripts/install.sh
@@ -108,7 +108,7 @@ Customize:
 
 - Remove a tool: delete its name in `modules/kali-tools.nix`. Remove all: `machine.kaliTools.enable = false;`.
 - Not in nixpkgs (beef-xss, sliver, spiderfoot, empire, veil, wifiphisher…): use them through [Exegol](https://exegol.com) (Docker).
-- `wapiti` is broken in nixpkgs 26.05, so it is commented out in `modules/pentest.nix`.
+- `wapiti` is broken in nixpkgs (26.05 and 26.11), so it is commented out in `modules/pentest.nix`.
 
 ## Secure Boot
 
@@ -176,7 +176,8 @@ Anything that should be part of the system (CLI tools, services) is better added
 | Need | Command |
 |---|---|
 | Apply a config change | `rebuild` |
-| Upgrade now | `cd ~/nixos-config && nix flake update && rebuild` |
+| **Update everything** (config from GitHub + software) | `maj` |
+| Update software only | `cd ~/nixos-config && nix flake update && rebuild` |
 | Roll back | pick a previous generation in the boot menu |
 | Change a password | `passwd`, `sudo passwd root` |
 | Install a desktop app | Menu → Software |

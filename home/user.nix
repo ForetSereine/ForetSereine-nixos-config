@@ -14,6 +14,27 @@
   home.packages = with pkgs; [
     bat
     eza
+    # `maj` : tout mettre à jour d'un coup (config depuis GitHub + logiciels)
+    (writeShellApplication {
+      name = "maj";
+      runtimeInputs = [
+        git
+        nh
+      ];
+      text = ''
+        cd "$HOME/nixos-config"
+        echo "→ Récupération de la config (GitHub)"
+        # Le flake.lock du dépôt fait foi (il est remis à jour juste après) :
+        # évite les conflits avec la mise à jour automatique de la semaine
+        git restore --staged --worktree flake.lock 2>/dev/null || true
+        git pull --rebase --autostash
+        echo "→ Mise à jour des logiciels"
+        nix flake update
+        echo "→ Application"
+        nh os switch
+        echo "✔ À jour. Nouveau noyau ou pilote : redémarrer pour l'utiliser."
+      '';
+    })
   ];
 
   # ── zsh : le vrai .zshrc de Kali (pkgs/kali-zshrc) ────────────────

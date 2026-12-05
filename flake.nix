@@ -2,9 +2,9 @@
   description = "NixOS avec l'interface Kali (vrais thèmes, menu et zsh de Kali), tous les outils Kali, logithèque Flathub (un seul host, sans GPU dédié)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # Partitionnement déclaratif (modules/disk.nix)

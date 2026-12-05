@@ -2,7 +2,7 @@
 
 🇫🇷 Français · [🇬🇧 English](README.md)
 
-NixOS 26.05 qui ressemble **vraiment** à Kali Linux : le bureau est construit à partir des
+NixOS 26.11 qui ressemble **vraiment** à Kali Linux : le bureau est construit à partir des
 paquets officiels de Kali (`kali-themes`, `kali-menu`, `kali-defaults`), avec en plus
 **tous les outils de Kali disponibles dans nixpkgs** (~270) et une **logithèque** pour
 installer des applications en un clic.
@@ -68,7 +68,7 @@ scripts/                install.sh, test.sh
 
 ## Installer
 
-Écris l'ISO NixOS sur une clé USB **en mode DD** (Rufus : « Écrire en mode Image DD » ; ou balenaEtcher). En mode ISO de Rufus, l'ISO s'arrête en « emergency mode » (`Expecting device /dev/disk/by-label/nixos-…`). Démarre sur l'ISO NixOS (26.05 ou plus récente) en mode UEFI (carte NVIDIA et écran noir : choisis l'entrée `nomodeset` au menu de l'ISO), connecte le réseau (`nmtui` pour le wifi), **passe le clavier en belge** (`sudo loadkeys be-latin1`, sinon les mots de passe tapés pendant l'installation ne correspondront pas), récupère ce dépôt (`git clone` ou clé USB), puis :
+Écris l'ISO NixOS sur une clé USB **en mode DD** (Rufus : « Écrire en mode Image DD » ; ou balenaEtcher). En mode ISO de Rufus, l'ISO s'arrête en « emergency mode » (`Expecting device /dev/disk/by-label/nixos-…`). Démarre sur l'ISO NixOS (26.11 conseillée) en mode UEFI (carte NVIDIA et écran noir : choisis l'entrée `nomodeset` au menu de l'ISO), connecte le réseau (`nmtui` pour le wifi), **passe le clavier en belge** (`sudo loadkeys be-latin1`, sinon les mots de passe tapés pendant l'installation ne correspondront pas), récupère ce dépôt (`git clone` ou clé USB), puis :
 
 ```bash
 sudo bash scripts/install.sh
@@ -106,7 +106,7 @@ Personnaliser :
 
 - Retirer un outil : supprimer son nom dans `modules/kali-tools.nix`. Tout retirer : `machine.kaliTools.enable = false;`.
 - Absents de nixpkgs (beef-xss, sliver, spiderfoot, empire, veil, wifiphisher…) : les utiliser via [Exegol](https://exegol.com) (Docker).
-- `wapiti` est cassé dans nixpkgs 26.05 : il est commenté dans `modules/pentest.nix`.
+- `wapiti` est cassé dans nixpkgs (26.05 et 26.11) : il est commenté dans `modules/pentest.nix`.
 
 ## Secure Boot
 
@@ -174,7 +174,8 @@ Ce qui doit faire partie du système (outils en ligne de commande, services) s'a
 | Besoin | Commande |
 |---|---|
 | Appliquer une modification de la config | `rebuild` |
-| Mettre à jour tout de suite | `cd ~/nixos-config && nix flake update && rebuild` |
+| **Tout mettre à jour** (config depuis GitHub + logiciels) | `maj` |
+| Mettre à jour seulement les logiciels | `cd ~/nixos-config && nix flake update && rebuild` |
 | Revenir en arrière | choisir une génération précédente au menu de démarrage |
 | Changer un mot de passe | `passwd`, `sudo passwd root` |
 | Installer une application graphique | Menu → Logiciels |
