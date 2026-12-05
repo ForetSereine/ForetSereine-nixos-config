@@ -134,12 +134,13 @@ bootctl status | grep "Secure Boot"
 
 ## Animation de démarrage
 
-De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éclat de couleurs vives** sur fond blanc, écran gris avec la **vérification des sens** (Toucher, Vue, Ouïe, Goût, Odorat… OK), puis **tunnel de lumière bleue** et **Bienvenue, \<utilisateur\>**. À l'arrêt : « DÉCONNEXION » sur le tunnel. Création originale (Plymouth) aux couleurs de la scène ; les images sont générées à la construction.
+De la fin du BIOS à l'écran de connexion (≈ 19 s), en suivant les étapes de la scène de connexion : **LINK START** sur fond noir, trois petits cercles sur fond blanc, **éclat de couleurs vives**, **vérification des sens** (grands anneaux « Toucher… OK », puis la colonne de 5 anneaux qui passe au vert), **Langue → Français**, **Identification** (compte et mot de passe tapés), **Enregistrement du personnage** (ton nom, OUI/NON), écran gris **« Bienvenue dans NixOS ! »** avec zoom, puis **tunnel de lumière bleue** et **Bienvenue, \<utilisateur\>**. Dessins originaux (rien de la série n'est repris). À l'arrêt : « DÉCONNEXION » sur le tunnel. Création originale (Plymouth) aux couleurs de la scène ; les images sont générées à la construction.
 
 - Avec une carte NVIDIA, son pilote est chargé dès le début du démarrage, pour que l'animation s'affiche sans coupure.
 - **Écran de connexion assorti** : même tunnel bleu en fond (posé dès le démarrage de l'affichage, pour éviter l'écran noir), cadre bleu translucide à bord cyan (thème GTK `Link-Start`).
 - **Arrêt / redémarrage** : vidéo plein écran jouée dans la session juste avant que l'affichage s'arrête : le tunnel parcouru à l'envers, **DÉCONNEXION**, « À bientôt » (ou « Redémarrage… à tout de suite »), puis fondu au noir (≈ 4 s). L'arrêt attend la vidéo grâce à un verrou « delay » de logind (`link-start-deconnexion`, lancé à l'ouverture de session).
-- L'animation dure environ 10 s ; l'écran de connexion attend qu'elle soit finie (15 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
+- L'écran de connexion attend qu'elle soit finie (23 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
+- Le nom du monde : `machine.bootSplash.monde = "…";` (« Bienvenue dans … ! », NixOS par défaut).
 - Pas d'écran noir avant l'écran de connexion : comme sous Debian/Kali, c'est LightDM qui arrête l'animation au moment où il prend l'écran (sinon `plymouth-quit` l'arrêtait trop tôt).
 
 - Changer la phrase : `machine.bootSplash.phrase = "...";` dans `hosts/machine/default.nix`. Désactiver : `machine.bootSplash.enable = false;`.

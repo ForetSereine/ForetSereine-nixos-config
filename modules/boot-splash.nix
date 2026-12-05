@@ -16,7 +16,7 @@ let
   cfg = config.machine.bootSplash;
   linkStart = pkgs.callPackage ../pkgs/link-start-plymouth/package.nix {
     inherit username hostname;
-    inherit (cfg) phrase;
+    inherit (cfg) phrase monde;
   };
   fondConnexion = "${linkStart}/share/backgrounds/link-start/connexion.png";
 
@@ -66,6 +66,11 @@ in
       default = "LINK START";
       description = "Phrase affichée au début de l'animation.";
     };
+    monde = lib.mkOption {
+      type = lib.types.str;
+      default = "NixOS";
+      description = "Nom du monde dans « Bienvenue dans <monde> ! ».";
+    };
     paquet = lib.mkOption {
       type = lib.types.package;
       internal = true;
@@ -75,10 +80,10 @@ in
     };
     dureeMin = lib.mkOption {
       type = lib.types.int;
-      default = 15;
+      default = 23;
       description = ''
         Secondes depuis le démarrage du noyau avant l'écran de connexion :
-        laisse l'animation (≈ 10 s) se terminer sur un PC rapide. 0 = pas d'attente.
+        laisse l'animation (≈ 19 s, comme la scène) se terminer. 0 = pas d'attente.
       '';
     };
   };

@@ -170,6 +170,84 @@ for x in range(512):
         pb[x, y] = (8, 28, 110, int(a * min(1.0, v * 2.5)))
 bande.save(f"{out}/bande.png")
 
+# ── Les trois petits cercles du départ (fond blanc), 10 images ─────────
+def cercle(d, x, y, r, couleur, ep):
+    d.ellipse([x - r, y - r, x + r, y + r], outline=couleur, width=ep)
+
+
+VIVES_ROND = [(232, 20, 200), (225, 228, 40), (70, 232, 70), (40, 215, 215), (205, 20, 35)]
+for f in range(10):
+    p = f / 9
+    calque = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(calque)
+    for dx in (-62, 0, 62):
+        x, y = (CX + dx) * SS, CY * SS
+        cercle(d, x, y, 15 * SS, (150, 150, 158, 255), 3 * SS)
+        cercle(d, x, y, 7 * SS, (175, 175, 182, 255), 2 * SS)
+    # Le cercle du milieu se remplit de couleurs qui tournent, puis jaillit
+    x, y = CX * SS, CY * SS
+    for k, c in enumerate(VIVES_ROND):
+        debut = (k * 72 + f * 40) % 360
+        d.pieslice([x - 13 * SS, y - 13 * SS, x + 13 * SS, y + 13 * SS], debut, debut + 72 * min(1.0, p * 1.6), fill=c)
+    if p > 0.6:
+        for k in range(14):
+            a = 2 * math.pi * k / 14 + f
+            l = (p - 0.6) * 260
+            d.line([(x, y), (x + l * SS * math.cos(a), y + l * SS * math.sin(a))], fill=VIVES_ROND[k % 5], width=3 * SS)
+    img = Image.alpha_composite(blanc_fond, lisser(calque))
+    img.convert("RGB").save(f"{out}/points-{f}.png", optimize=True)
+
+
+# ── Anneau « interface » pour la vérification des sens (bleu/violet, vert) ──
+def anneau(couleurs, n=512):
+    t = n * SS
+    im = Image.new("RGBA", (t, t), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = t / 2
+    r_rng = random.Random(7)
+    rayons = [0.48, 0.43, 0.39, 0.34, 0.30, 0.25, 0.21]
+    for i, rr in enumerate(rayons):
+        r = rr * t
+        ep = int(t * (0.012 + 0.018 * (i % 3 == 0)))
+        col = couleurs[i % len(couleurs)]
+        a0 = r_rng.uniform(0, 360)
+        for _ in range(r_rng.randint(2, 4)):  # arcs interrompus
+            span = r_rng.uniform(40, 150)
+            d.arc([c - r, c - r, c + r, c + r], a0, a0 + span, fill=col + (235,), width=ep)
+            a0 += span + r_rng.uniform(10, 40)
+    for k in range(48):  # graduations
+        a = 2 * math.pi * k / 48
+        r1, r2 = 0.455 * t, (0.47 if k % 4 else 0.49) * t
+        d.line([(c + r1 * math.cos(a), c + r1 * math.sin(a)), (c + r2 * math.cos(a), c + r2 * math.sin(a))],
+               fill=couleurs[0] + (200,), width=max(2, t // 400))
+    d.ellipse([c - 0.17 * t, c - 0.17 * t, c + 0.17 * t, c + 0.17 * t], fill=couleurs[-1] + (215,))
+    d.ellipse([c - 0.12 * t, c - 0.12 * t, c + 0.12 * t, c + 0.12 * t], outline=(235, 250, 255, 230), width=t // 120)
+    return im.resize((n, n), Image.LANCZOS)
+
+
+anneau([(70, 200, 240), (40, 130, 225), (155, 115, 235), (110, 225, 250), (60, 165, 235)]).save(f"{out}/anneau.png")
+anneau([(90, 235, 110), (40, 190, 80), (150, 245, 150), (60, 210, 100)], 256).save(f"{out}/anneau-vert.png")
+
+
+# ── Boutons et panneaux (Langue, Identification, Enregistrement) ──────
+def rectangle_arrondi(l, h, couleur, rayon, bord=None):
+    im = Image.new("RGBA", (l * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, l * SS - 1, h * SS - 1], rayon * SS, fill=couleur,
+                        outline=bord, width=(2 * SS if bord else 0))
+    return im.resize((l, h), Image.LANCZOS)
+
+
+rectangle_arrondi(320, 64, (30, 140, 205, 255), 12, (150, 220, 250, 255)).save(f"{out}/bouton.png")
+rectangle_arrondi(320, 64, (60, 175, 235, 255), 12, (190, 240, 255, 255)).save(f"{out}/bouton-clair.png")
+rectangle_arrondi(760, 300, (25, 135, 200, 245), 18, (130, 210, 245, 255)).save(f"{out}/panneau-bleu.png")
+rectangle_arrondi(420, 50, (40, 150, 215, 255), 14, (160, 225, 250, 255)).save(f"{out}/onglet.png")
+rectangle_arrondi(330, 40, (250, 252, 255, 255), 4).save(f"{out}/champ.png")
+rectangle_arrondi(330, 40, (110, 215, 245, 255), 6).save(f"{out}/champ-nom.png")
+rectangle_arrondi(170, 44, (30, 150, 215, 255), 20, (190, 240, 255, 255)).save(f"{out}/oui-non.png")
+rectangle_arrondi(170, 44, (120, 225, 255, 255), 20, (255, 255, 255, 255)).save(f"{out}/oui-non-actif.png")
+rectangle_arrondi(240, 60, (120, 210, 235, 220), 6).save(f"{out}/etiquette.png")
+
 # ── Fonds unis ───────────────────────────────────────────────────────
 fond_radial((150, 150, 152), (140, 140, 142), (105, 105, 108)).convert("RGB").save(f"{out}/gris.png")
 Image.new("RGB", (8, 8), (255, 255, 255)).save(f"{out}/blanc.png")

@@ -11,6 +11,7 @@
   dejavu_fonts,
   ffmpeg-headless,
   phrase ? "LINK START",
+  monde ? "NixOS", # « Bienvenue dans <monde> ! »
   username ? "kali",
   hostname ? "kali",
 }:
@@ -58,7 +59,8 @@ stdenvNoCC.mkDerivation {
     substitute link-start.script $d/link-start.script \
       --replace-fail @PHRASE@ ${lib.escapeShellArg phrase} \
       --replace-fail @USER@ ${lib.escapeShellArg username} \
-      --replace-fail @HOST@ ${lib.escapeShellArg hostname}
+      --replace-fail @HOST@ ${lib.escapeShellArg hostname} \
+      --replace-fail @MONDE@ ${lib.escapeShellArg monde}
     cat > $d/link-start.plymouth <<EOF
     [Plymouth Theme]
     Name=Link Start

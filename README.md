@@ -136,12 +136,13 @@ bootctl status | grep "Secure Boot"
 
 ## Boot animation
 
-From the end of the BIOS to the login screen: **LINK START** on black, a **burst of vivid colors** on white, a grey screen with a **senses check** (Touch, Sight, Hearing, Taste, Smell… OK — shown in French), then a **blue light tunnel** and **Bienvenue, \<user\>**. On shutdown: "DÉCONNEXION" over the tunnel. Original work (Plymouth) in the colors of the scene; the images are generated at build time.
+From the end of the BIOS to the login screen (≈ 19 s), following the steps of the login scene: **LINK START** on black, three small circles on white, a **burst of vivid colors**, a **senses check** (big rings "Toucher… OK", then a column of 5 rings turning green), **Langue → Français**, **Identification** (account and password typed), **character registration** (your name, OUI/NON), a grey **"Bienvenue dans NixOS !"** with a zoom, then a **blue light tunnel** and **Bienvenue, \<user\>** (shown in French). Original drawings (nothing taken from the series). On shutdown: "DÉCONNEXION" over the tunnel. Original work (Plymouth) in the colors of the scene; the images are generated at build time.
 
 - With an NVIDIA card its driver is loaded at the very start of boot, so the animation shows without a cut.
 - **Matching login screen**: the same blue tunnel as background (set as soon as the display starts, to avoid a black screen), translucent blue frame with a cyan border (`Link-Start` GTK theme).
 - **Shutdown / reboot**: a full-screen video played in the session right before the display stops: the tunnel played backwards, **DÉCONNEXION**, "À bientôt" (or "Redémarrage… à tout de suite"), then a fade to black (≈ 4 s). Shutdown waits for it through a logind "delay" inhibitor (`link-start-deconnexion`, started with the session).
-- The animation lasts about 10 s; the login screen waits for it to finish (no earlier than 15 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
+- The login screen waits for it to finish (no earlier than 23 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
+- World name: `machine.bootSplash.monde = "…";` ("Bienvenue dans … !", NixOS by default).
 - No black screen before the login screen: as on Debian/Kali, LightDM stops the animation when it takes over the display (otherwise `plymouth-quit` stopped it too early).
 
 - Change the phrase: `machine.bootSplash.phrase = "...";` in `hosts/machine/default.nix`. Disable: `machine.bootSplash.enable = false;`.
