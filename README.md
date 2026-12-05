@@ -98,7 +98,7 @@ Everything comes from Kali's official repositories (gitlab.com/kalilinux), pinne
 
 Customize:
 
-- **Your own wallpaper**: copy your image to `home/wallpaper.jpg` (or `.png`), `git add home/wallpaper.*`, then `rebuild`.
+- **Your own wallpaper**: copy your image to `home/wallpaper.jpg` (or `.png`), `git add home/wallpaper.*`, then `rebuild`. It is set on **every screen** (second screen included) at login; a wallpaper picked by hand on a screen is kept.
 - **Panel at the top** like stock Kali: `barreEnBas = false;` at the top of `home/xfce.nix`.
 - After the first `rebuild` from an older config: `xfce4-panel -r` (or log out and back in).
 - Update the Kali files: change `rev` + `hash` in `pkgs/kali-*/package.nix` (`nix build .#kali-themes` prints the right hash).
@@ -135,11 +135,11 @@ bootctl status | grep "Secure Boot"
 
 ## Boot animation
 
-From the end of the BIOS to the login screen (≈ 19 s), following the steps of the login scene: **LINK START** on black, three small circles on white, a **burst of vivid colors**, a **senses check** (big rings "Toucher… OK", then a column of 5 rings turning green), **Langue → Français**, **Identification** (account and password typed), **character registration** (your name, OUI/NON), a grey **"Bienvenue dans NixOS !"** with a zoom, then a **blue light tunnel** and **Bienvenue, \<user\>** (shown in French). Original drawings (nothing taken from the series). On shutdown: "DÉCONNEXION" over the tunnel. Original work (Plymouth) in the colors of the scene; the images are generated at build time.
+From the end of the BIOS to the login screen (≈ 19 s), following the steps of the login scene: **LINK START** on black, three small circles on white, a **burst of vivid colors**, a **system check** (big rings "CPU OK", "GPU OK", "Mémoire OK", "Disque OK", "Secure Boot OK", then a column of 5 rings turning green), **Langue → Français**, **Identification** (account and password typed), **character registration** (your name, OUI/NON), a grey **"Bienvenue dans NixOS !"** with a zoom, then a **blue light tunnel** and **Bienvenue, \<user\>** (shown in French). Original drawings (nothing taken from the series). On shutdown and reboot: "DÉCONNEXION", then the shutdown screen (see below). Original work (Plymouth) in the colors of the scene; the images are generated at build time.
 
 - With an NVIDIA card its driver is loaded at the very start of boot, so the animation shows without a cut.
 - **Matching login screen**: the same blue tunnel as background (set as soon as the display starts, to avoid a black screen), translucent blue frame with a cyan border (`Link-Start` GTK theme).
-- **Shutdown / reboot**: a full-screen video played in the session right before the display stops: the tunnel played backwards, **DÉCONNEXION**, "À bientôt" (or "Redémarrage… à tout de suite"), then a fade to black (≈ 4 s). Shutdown waits for it through a logind "delay" inhibitor (`link-start-deconnexion`, started with the session).
+- **Shutdown / reboot**: a full-screen video played in the session right before the display stops: the tunnel played backwards, **DÉCONNEXION**, "À bientôt" (or "Redémarrage… à tout de suite"), then a fade to black (≈ 4 s). Shutdown waits for it through a logind "delay" inhibitor (`link-start-deconnexion`, started with the session). Then, while the system stops: **"ARRÊT DU SYSTÈME"** (or **"REDÉMARRAGE"**) over the darkened tunnel, Session, Réseau, Disque, GPU and CPU switch one by one from **OK** (green) to **OFF**, then "À bientôt" (or "À tout de suite").
 - The login screen waits for it to finish (no earlier than 23 s after the kernel starts): `machine.bootSplash.dureeMin` (0 = no wait).
 - World name: `machine.bootSplash.monde = "…";` ("Bienvenue dans … !", NixOS by default).
 - No black screen before the login screen: as on Debian/Kali, LightDM stops the animation when it takes over the display (otherwise `plymouth-quit` stopped it too early).

@@ -96,7 +96,7 @@ Tout vient des dépôts officiels de Kali (gitlab.com/kalilinux), à une version
 
 Personnaliser :
 
-- **Fond d'écran perso** : copie ton image en `home/wallpaper.jpg` (ou `.png`), `git add home/wallpaper.*`, puis `rebuild`.
+- **Fond d'écran perso** : copie ton image en `home/wallpaper.jpg` (ou `.png`), `git add home/wallpaper.*`, puis `rebuild`. Il est mis sur **tous les écrans** (2e écran compris) à l'ouverture de session ; un fond choisi à la main sur un écran est gardé.
 - **Barre en haut** comme Kali d'origine : `barreEnBas = false;` en haut de `home/xfce.nix`.
 - Après le premier `rebuild` depuis une ancienne config : `xfce4-panel -r` (ou se déconnecter/reconnecter).
 - Mettre à jour les fichiers Kali : changer `rev` + `hash` dans `pkgs/kali-*/package.nix` (`nix build .#kali-themes` donne le bon hash).
@@ -133,11 +133,11 @@ bootctl status | grep "Secure Boot"
 
 ## Animation de démarrage
 
-De la fin du BIOS à l'écran de connexion (≈ 19 s), en suivant les étapes de la scène de connexion : **LINK START** sur fond noir, trois petits cercles sur fond blanc, **éclat de couleurs vives**, **vérification des sens** (grands anneaux « Toucher… OK », puis la colonne de 5 anneaux qui passe au vert), **Langue → Français**, **Identification** (compte et mot de passe tapés), **Enregistrement du personnage** (ton nom, OUI/NON), écran gris **« Bienvenue dans NixOS ! »** avec zoom, puis **tunnel de lumière bleue** et **Bienvenue, \<utilisateur\>**. Dessins originaux (rien de la série n'est repris). À l'arrêt : « DÉCONNEXION » sur le tunnel. Création originale (Plymouth) aux couleurs de la scène ; les images sont générées à la construction.
+De la fin du BIOS à l'écran de connexion (≈ 19 s), en suivant les étapes de la scène de connexion : **LINK START** sur fond noir, trois petits cercles sur fond blanc, **éclat de couleurs vives**, **vérification du système** (grands anneaux « CPU OK », « GPU OK », « Mémoire OK », « Disque OK », « Secure Boot OK », puis la colonne de 5 anneaux qui passe au vert), **Langue → Français**, **Identification** (compte et mot de passe tapés), **Enregistrement du personnage** (ton nom, OUI/NON), écran gris **« Bienvenue dans NixOS ! »** avec zoom, puis **tunnel de lumière bleue** et **Bienvenue, \<utilisateur\>**. Dessins originaux (rien de la série n'est repris). À l'arrêt et au redémarrage : « DÉCONNEXION », puis l'écran d'arrêt (voir plus bas). Création originale (Plymouth) aux couleurs de la scène ; les images sont générées à la construction.
 
 - Avec une carte NVIDIA, son pilote est chargé dès le début du démarrage, pour que l'animation s'affiche sans coupure.
 - **Écran de connexion assorti** : même tunnel bleu en fond (posé dès le démarrage de l'affichage, pour éviter l'écran noir), cadre bleu translucide à bord cyan (thème GTK `Link-Start`).
-- **Arrêt / redémarrage** : vidéo plein écran jouée dans la session juste avant que l'affichage s'arrête : le tunnel parcouru à l'envers, **DÉCONNEXION**, « À bientôt » (ou « Redémarrage… à tout de suite »), puis fondu au noir (≈ 4 s). L'arrêt attend la vidéo grâce à un verrou « delay » de logind (`link-start-deconnexion`, lancé à l'ouverture de session).
+- **Arrêt / redémarrage** : vidéo plein écran jouée dans la session juste avant que l'affichage s'arrête : le tunnel parcouru à l'envers, **DÉCONNEXION**, « À bientôt » (ou « Redémarrage… à tout de suite »), puis fondu au noir (≈ 4 s). L'arrêt attend la vidéo grâce à un verrou « delay » de logind (`link-start-deconnexion`, lancé à l'ouverture de session). Ensuite, pendant l'arrêt du système : **« ARRÊT DU SYSTÈME »** (ou **« REDÉMARRAGE »**) sur le tunnel assombri, Session, Réseau, Disque, GPU et CPU passent un à un de **OK** (vert) à **OFF**, puis « À bientôt » (ou « À tout de suite »).
 - L'écran de connexion attend qu'elle soit finie (23 s après le démarrage du noyau au plus tôt) : `machine.bootSplash.dureeMin` (0 = pas d'attente).
 - Le nom du monde : `machine.bootSplash.monde = "…";` (« Bienvenue dans … ! », NixOS par défaut).
 - Pas d'écran noir avant l'écran de connexion : comme sous Debian/Kali, c'est LightDM qui arrête l'animation au moment où il prend l'écran (sinon `plymouth-quit` l'arrêtait trop tôt).

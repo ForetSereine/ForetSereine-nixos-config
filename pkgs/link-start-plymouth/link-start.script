@@ -3,13 +3,15 @@
 #   écran noir : la phrase
 #   fond blanc : trois petits cercles ; celui du milieu se colore et jaillit
 #   éclat de couleurs vives
-#   vérification des sens : grands anneaux « Toucher… OK », puis la colonne de
-#     5 anneaux qui passent au vert
+#   vérification du système : grands anneaux « CPU… CPU  OK », « GPU… », puis la
+#     colonne de 5 anneaux qui passent au vert
 #   Langue → Français ; Identification (compte, mot de passe) ;
 #   Enregistrement du personnage (OUI / NON)
 #   écran gris : « Bienvenue dans <monde> ! », zoom dans le texte
 #   flash blanc, tunnel de lumière bleue en boucle : « Bienvenue, <utilisateur> »
-# À l'arrêt : écran noir (la vidéo de déconnexion est jouée dans la session).
+# À l'arrêt / redémarrage (après la vidéo de déconnexion, jouée dans la session) :
+#   « ARRÊT DU SYSTÈME » ou « REDÉMARRAGE » sur le tunnel assombri ; Session,
+#   Réseau, Disque, GPU, CPU passent un à un de OK (vert) à OFF, puis « À bientôt ».
 # Les marqueurs PHRASE, USER, HOST et MONDE (entre @) sont remplacés par package.nix.
 # Les images plein écran font 960×540 : elles sont agrandies à la taille de l'écran.
 
@@ -46,8 +48,8 @@ img_oui_non_actif = Image("oui-non-actif.png");
 # ── Déroulé (secondes depuis l'apparition de l'écran) ────────────────────
 T_POINTS = 2.0;                    # trois cercles (10 images/s)
 T_ECLAT = T_POINTS + NP / 10;      # éclat de couleurs (12 images/s)
-T_SENS = T_ECLAT + NE / 12 + 0.3;  # vérification des sens
-D_SENS = 0.85;                     # durée d'un sens
+T_SENS = T_ECLAT + NE / 12 + 0.3;  # vérification du système
+D_SENS = 0.85;                     # durée d'une vérification
 T_VERT = T_SENS + 5 * D_SENS;      # la colonne passe au vert
 T_LANGUE = T_VERT + 1.1;
 T_IDENT = T_LANGUE + 1.6;
@@ -55,7 +57,12 @@ T_ENREG = T_IDENT + 2.0;
 T_GRIS = T_ENREG + 2.0;            # « Bienvenue dans … ! »
 T_TUNNEL = T_GRIS + 2.2;           # flash blanc, tunnel, « Bienvenue, … »
 
-sens[0] = "Toucher"; sens[1] = "Vue"; sens[2] = "Ouïe"; sens[3] = "Goût"; sens[4] = "Odorat";
+sens[0] = "CPU"; sens[1] = "GPU"; sens[2] = "Mémoire"; sens[3] = "Disque"; sens[4] = "Secure Boot";
+
+# Arrêt / redémarrage : ce qui s'éteint, dans l'ordre
+eteint[0] = "Session"; eteint[1] = "Réseau"; eteint[2] = "Disque"; eteint[3] = "GPU"; eteint[4] = "CPU";
+T_OFF = 0.8;  # premier OFF
+D_OFF = 0.35; # écart entre deux OFF
 # Position de chaque grand anneau (fraction de l'écran, depuis le centre)
 pos_x[0] = -0.22; pos_y[0] = 0.08;
 pos_x[1] = 0.20;  pos_y[1] = -0.12;
@@ -86,6 +93,10 @@ bienvenue.sprite = Sprite(); bienvenue.ombre = Sprite(); bienvenue.bande = Sprit
 machine.sprite = Sprite();
 message.sprite = Sprite();
 saisie.sprite = Sprite();
+arret_titre = Sprite(); arret_sous = Sprite();
+for (i = 0; i < 5; i = i + 1) {
+  arret_anneau[i] = Sprite(); arret_nom[i] = Sprite(); arret_etat[i] = Sprite();
+}
 
 fun texte(chaine, r, g, b, taille, gras) {
   p = "Sans ";
@@ -169,6 +180,26 @@ fun mise_en_page() {
   bande = img_bande.Scale(bienvenue.sprite.GetImage().GetWidth() + 360 * k, 190 * k);
   placer(bienvenue.bande, bande, cx, cy + 25 * k, 55);
   global.monde_image = texte("Bienvenue dans @MONDE@ !", 0.07, 0.07, 0.09, 64, 1);
+
+  # Arrêt / redémarrage
+  if (arret) {
+    if (mode == "reboot") { titre = "REDÉMARRAGE"; sous = "À tout de suite, @USER@"; }
+    else { titre = "ARRÊT DU SYSTÈME"; sous = "À bientôt, @USER@"; }
+    placer(arret_titre, texte(titre, 1, 1, 1, 56, 1), cx, cy - 240 * k, 60);
+    placer(arret_sous, texte(sous, 0.85, 0.95, 1, 30, 0), cx, cy + 250 * k, 60);
+    global.petit_vert = img_anneau_vert.Scale(46 * k, 46 * k);
+    global.petit_bleu = img_anneau.Scale(46 * k, 46 * k);
+    global.etat_ok = texte("OK", 0.35, 0.95, 0.45, 30, 1);
+    global.etat_off = texte("OFF", 1, 0.38, 0.32, 30, 1);
+    for (i = 0; i < 5; i = i + 1) {
+      y = cy - 135 * k + i * 68 * k;
+      placer(arret_anneau[i], petit_vert, cx - 240 * k, y, 50);
+      t = texte(eteint[i], 1, 1, 1, 30, 1);
+      arret_nom[i].SetImage(t);
+      arret_nom[i].SetPosition(cx - 195 * k, y - t.GetHeight() / 2, 50);
+      global.arret_off[i] = -1;
+    }
+  }
   return 1;
 }
 Plymouth.SetDisplayHotplugFunction(mise_en_page);
@@ -232,8 +263,9 @@ fun rafraichir() {
   }
   if (pret) {
     s = (image_n - debut_image) / 50;
-    if (temps >= 0 && debut_temps < 0) global.debut_temps = temps - s;
-    if (debut_temps >= 0) s = Math.Max(temps - debut_temps, s);
+    # À l'arrêt : compté depuis la première image affichée (court, pas d'horloge)
+    if (!arret && temps >= 0 && debut_temps < 0) global.debut_temps = temps - s;
+    if (!arret && debut_temps >= 0) s = Math.Max(temps - debut_temps, s);
     animer(s);
   }
 }
@@ -255,7 +287,7 @@ fun etape_sens(s) {
     anneau.sprite.SetPosition(ax - anneau.taille / 2, ay - anneau.taille / 2, 20);
     o = entre(u, 0, 0.1) * (1 - entre(u, 0.7, 0.85));
     anneau.sprite.SetOpacity(o);
-    if (u < 0.4) mot = sens[i]; else mot = "OK";
+    if (u < 0.4) mot = sens[i]; else mot = sens[i] + "  OK";
     if (etiquette.mot != mot + i) {
       global.etiquette.mot = mot + i;
       t = texte(mot, 1, 1, 1, 34, 1);
@@ -339,13 +371,35 @@ fun cacher_tout() {
   machine.sprite.SetOpacity(0);
 }
 
+fun animer_arret(s) {
+  cacher_tout();
+  uni.sprite.SetOpacity(0);
+  # Le tunnel, assombri, qui tourne à l'envers (on « ressort »)
+  montrer_tunnel(NT - 1 - Math.Int(boucle(s * 12, NT)));
+  fond.sprite.SetOpacity(0.28 * entre(s, 0, 0.5));
+  a = entre(s, 0.1, 0.5);
+  arret_titre.SetOpacity(a);
+  for (i = 0; i < 5; i = i + 1) {
+    y = cy - 135 * k + i * 68 * k;
+    off = (s >= T_OFF + i * D_OFF);
+    if (off != arret_off[i]) {
+      global.arret_off[i] = off;
+      if (off) { e = etat_off; arret_anneau[i].SetImage(petit_bleu); }
+      else { e = etat_ok; arret_anneau[i].SetImage(petit_vert); }
+      arret_etat[i].SetImage(e);
+      arret_etat[i].SetPosition(cx + 260 * k - e.GetWidth(), y - e.GetHeight() / 2, 50);
+    }
+    l = entre(s, 0.3 + i * 0.06, 0.5 + i * 0.06);
+    arret_nom[i].SetOpacity(l * (1 - 0.45 * off));
+    arret_etat[i].SetOpacity(l);
+    arret_anneau[i].SetOpacity(l * (1 - 0.6 * off));
+  }
+  arret_sous.SetOpacity(entre(s, T_OFF + 5 * D_OFF, T_OFF + 5 * D_OFF + 0.4));
+}
+
 fun animer(s) {
   if (arret) {
-    # La vidéo de déconnexion est jouée dans la session, juste avant l'arrêt
-    # (link-start-deconnexion) ; ici, on reste sur le noir où elle se termine.
-    cacher_tout();
-    fond.sprite.SetOpacity(0);
-    uni.sprite.SetOpacity(0);
+    animer_arret(s);
     return 0;
   }
 

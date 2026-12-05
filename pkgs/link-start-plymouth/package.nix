@@ -1,5 +1,5 @@
 # Thème Plymouth « Link Start » (création originale) : phrase, éclat de couleurs,
-# vérification des sens, tunnel de lumière bleue, « Bienvenue, <utilisateur> ».
+# vérification du système, tunnel de lumière bleue, « Bienvenue, <utilisateur> ».
 # Images générées à la construction (gen.py), script dans link-start.script.
 # Fournit aussi l'écran de connexion assorti : fond (share/backgrounds/link-start)
 # et thème GTK « Link-Start » pour lightdm-gtk-greeter (greeter.css, sur Kali-Dark).
@@ -60,7 +60,7 @@ stdenvNoCC.mkDerivation {
     cat > $d/link-start.plymouth <<EOF
     [Plymouth Theme]
     Name=Link Start
-    Description=Tunnel de lumière et vérification des sens
+    Description=Tunnel de lumière et vérification du système
     ModuleName=script
 
     [script]
@@ -71,7 +71,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Animation de démarrage Plymouth : tunnel de lumière et vérification des sens";
+    description = "Animation de démarrage Plymouth : tunnel de lumière et vérification du système";
     license = lib.licenses.gpl3Plus;
     platforms = lib.platforms.linux;
   };

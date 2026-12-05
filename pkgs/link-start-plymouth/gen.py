@@ -1,7 +1,7 @@
 # Génère les images de l'animation (création originale) :
 #   eclat-<n>.png  : éclat de couleurs vives sur fond blanc (20 images, 15/s)
 #   tunnel-<n>.png : tunnel de lumière bleue, en boucle (12 images, 12/s)
-#   gris.png, blanc.png : fonds unis (vérification des sens, flash)
+#   gris.png, blanc.png : fonds unis (vérification du système, flash)
 # Petites images (960×540) : Plymouth les agrandit à la taille de l'écran.
 import math
 import random
@@ -198,7 +198,7 @@ for f in range(10):
     img.convert("RGB").save(f"{out}/points-{f}.png", optimize=True)
 
 
-# ── Anneau « interface » pour la vérification des sens (bleu/violet, vert) ──
+# ── Anneau « interface » pour la vérification du système (bleu/violet, vert) ──
 def anneau(couleurs, n=512):
     t = n * SS
     im = Image.new("RGBA", (t, t), (0, 0, 0, 0))

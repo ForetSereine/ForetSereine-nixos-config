@@ -36,8 +36,9 @@ let
     inherit value;
   };
 
-  # Noms d'écran possibles (portable, HDMI/DP, machine virtuelle) : XFCE range le
-  # fond d'écran par nom d'écran.
+  # Noms d'écran possibles (portable, HDMI/DP, pilote NVIDIA, machine virtuelle) :
+  # XFCE range le fond d'écran par nom d'écran. Les écrans absents de cette liste
+  # reçoivent le fond à l'ouverture de session (fondTousEcrans, plus bas).
   monitors = [
     "eDP-1"
     "eDP1"
@@ -48,6 +49,13 @@ let
     "DP-1"
     "DP-2"
     "DP-3"
+    # pilote NVIDIA
+    "DP-0"
+    "DP-4"
+    "DP-5"
+    "HDMI-0"
+    "DVI-D-0"
+    "DVI-D-1"
     "Virtual-1"
     "Virtual1"
     "0"
@@ -68,6 +76,34 @@ let
       ) (lib.range 0 3)
     ) monitors
   );
+
+  # À l'ouverture de session : le fond sur TOUS les écrans branchés (2e écran
+  # compris, quel que soit son nom). Un fond choisi à la main est gardé ; seuls
+  # les écrans sans fond, ou avec un fond d'une ancienne config, sont changés.
+  fondTousEcrans = pkgs.writeShellApplication {
+    name = "fond-tous-ecrans";
+    runtimeInputs = with pkgs; [
+      xrandr
+      xfce.xfconf
+      gawk
+    ];
+    text = ''
+      fond=${lib.escapeShellArg "${wallpaper}"}
+      for m in $(xrandr --query | awk '/ connected/ { print $1 }'); do
+        for ws in 0 1 2 3; do
+          p=/backdrop/screen0/monitor$m/workspace$ws
+          actuel="$(xfconf-query -c xfce4-desktop -p "$p/last-image" 2>/dev/null || true)"
+          case "$actuel" in
+            /nix/store/*) ;; # fond d'une config précédente : remplacé
+            *) if [ -n "$actuel" ] && [ -e "$actuel" ]; then continue; fi ;; # choisi à la main
+          esac
+          xfconf-query -c xfce4-desktop -p "$p/last-image" -n -t string -s "$fond"
+          xfconf-query -c xfce4-desktop -p "$p/image-style" -n -t int -s 5
+          xfconf-query -c xfce4-desktop -p "$p/color-style" -n -t int -s 0
+        done
+      done
+    '';
+  };
 
   # Lanceurs de la barre (comme les launcher-5/6/7 de Kali)
   launcher = name: exec: icon: ''
@@ -102,6 +138,15 @@ in
     "xfce4/panel/launcher-23/kali-software.desktop".text =
       launcher "Logiciels" "gnome-software"
         "org.gnome.Software";
+
+    "autostart/fond-tous-ecrans.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Fond d'écran sur tous les écrans
+      Exec=${lib.getExe fondTousEcrans}
+      OnlyShowIn=XFCE;
+      NoDisplay=true
+    '';
 
     # Applications par défaut de Kali : qterminal, Thunar, Firefox
     "xfce4/helpers.rc".text = ''
