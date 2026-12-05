@@ -15,8 +15,17 @@ import sys
 import gi
 
 gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
 from gi.repository import Gdk, GdkX11, GLib, Gtk  # noqa: E402,F401
+
+try:
+    gi.require_version("GLibUnix", "2.0")
+    from gi.repository import GLibUnix  # noqa: E402
+
+    ajouter_signal = GLibUnix.signal_add
+except (ValueError, ImportError):
+    ajouter_signal = GLib.unix_signal_add
 
 sep = sys.argv.index("--")
 x, y, largeur, hauteur = (int(v) for v in sys.argv[1:sep])
@@ -51,5 +60,5 @@ def fin(*_):
 
 GLib.child_watch_add(GLib.PRIORITY_DEFAULT, proc.pid, fin)
 for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, s, fin)
+    ajouter_signal(GLib.PRIORITY_DEFAULT, s, fin)
 Gtk.main()

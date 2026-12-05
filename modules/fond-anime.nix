@@ -58,10 +58,20 @@ let
       arreter() {
         pkill -f -- '--title=fond-anime' 2>/dev/null || true
         pkill -f '[/ ]fenetre-bureau |^fenetre-bureau ' 2>/dev/null || true
+        pkill -f '[/ ]icones-bureau |^icones-bureau ' 2>/dev/null || true
         pkill -x xwinwrap 2>/dev/null || true # anciennes versions
         pkill -f '[/ ]linux-wallpaperengine |^linux-wallpaperengine ' 2>/dev/null || true
       }
       sans_bureau() { xfdesktop --quit >/dev/null 2>&1 || true; }
+      # Icônes du bureau (Dossier personnel, Corbeille, ~/Bureau…) par-dessus le
+      # fond animé, sur l'écran principal : xfdesktop, arrêté, ne les montre plus
+      icones() {
+        geo=$(xrandr --listactivemonitors | awk 'NR > 1 && $2 ~ /\*/ { split($3, g, "[/x+]"); print g[1] "x" g[3] "+" g[5] "+" g[6]; exit }')
+        [ -n "$geo" ] || geo=$(ecrans | awk 'NR == 1 { print $2 }')
+        IFS='x+' read -r l h x y <<<"$geo"
+        sleep 1 # après les fenêtres du fond, pour être au-dessus
+        setsid -f icones-bureau "$x" "$y" "$l" "$h" >>"$journal" 2>&1
+      }
       avec_bureau() { pgrep -x xfdesktop >/dev/null || setsid -f xfdesktop >/dev/null 2>&1; }
 
       # Une vidéo / un GIF en boucle sur chaque écran, dans une fenêtre de type
@@ -76,6 +86,7 @@ let
             --panscan=1.0 --no-osc --no-osd-bar --no-input-default-bindings \
             --really-quiet "$1" >>"$journal" 2>&1
         done < <(ecrans)
+        icones
       }
 
       # Dossiers steamapps : Steam de NixOS, et Steam de Windows (disque Windows
@@ -102,6 +113,7 @@ let
         done < <(steamapps)
         while read -r nom _; do options+=(--screen-root "$nom"); done < <(ecrans) # tous les écrans
         setsid -f linux-wallpaperengine "''${options[@]}" --silent --scaling fill "$fond" >"$journal" 2>&1
+        icones
         sleep 4
         if ! pgrep -f '[/ ]linux-wallpaperengine |^linux-wallpaperengine ' >/dev/null; then
           echo "✘ Wallpaper Engine n'a pas démarré (Wallpaper Engine installé dans Steam ? identifiant ?)" >&2

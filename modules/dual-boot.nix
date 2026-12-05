@@ -75,18 +75,25 @@ in
       RemainAfterExit = true;
     };
     script = ''
+      # Montage direct à l'emplacement final : un « mount --move » depuis /tmp
+      # échoue sous systemd (montages partagés)
+      monter() { mount -t ntfs3 -o ro,umask=022 "$1" "$2" 2>/dev/null || ntfs-3g -o ro,umask=022 "$1" "$2"; }
       lsblk -nrpo NAME,FSTYPE,MOUNTPOINT | while read -r dev fs mp; do
-        [ "$fs" = ntfs ] && [ -z "$mp" ] || continue
-        m="$(mktemp -d)"
-        if mount -t ntfs3 -o ro,umask=022 "$dev" "$m" 2>/dev/null \
-          || ntfs-3g -o ro,umask=022 "$dev" "$m" 2>/dev/null; then
-          if [ -d "$m/Windows/System32" ] && ! mountpoint -q /mnt/windows; then cible=/mnt/windows
-          else cible="/mnt/windows-$(basename "$dev")"; fi
+        [ "$fs" = ntfs ] || continue
+        # Reste de l'ancienne version (montage temporaire resté dans /tmp)
+        case "$mp" in /tmp/tmp.*) umount "$mp" && rmdir "$mp" && mp="" ;; esac
+        [ -z "$mp" ] || continue
+        cible="/mnt/windows-$(basename "$dev")"
+        mkdir -p "$cible"
+        if ! monter "$dev" "$cible"; then rmdir "$cible"; continue; fi
+        # Le disque système de Windows : aussi accessible sous /mnt/windows
+        if [ -d "$cible/Windows/System32" ] && ! mountpoint -q /mnt/windows; then
+          umount "$cible" && rmdir "$cible"
+          cible=/mnt/windows
           mkdir -p "$cible"
-          mount --move "$m" "$cible"
-          echo "$dev → $cible (lecture seule)"
+          monter "$dev" "$cible" || { rmdir "$cible"; continue; }
         fi
-        rmdir "$m" 2>/dev/null || true
+        echo "$dev → $cible (lecture seule)"
       done
     '';
   };

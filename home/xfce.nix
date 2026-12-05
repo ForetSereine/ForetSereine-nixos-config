@@ -130,6 +130,9 @@ in
     };
     xfwm4 = {
       "general/theme" = "Kali-Dark"; # bordures de fenêtres de Kali
+      # Compositeur (ombres, transparence) : nécessaire aux icônes du bureau
+      # par-dessus le fond animé (fond-anime → icones-bureau)
+      "general/use_compositing" = true;
       "general/title_font" = "Cantarell Bold 9";
       "general/button_layout" = "O|HMC";
       "general/easy_click" = "Super";

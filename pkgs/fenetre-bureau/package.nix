@@ -1,5 +1,7 @@
-# Fenêtre de type « bureau » (toujours sous les fenêtres et la barre des
-# tâches) dans laquelle mpv joue un fond d'écran vidéo. Utilisé par fond-anime.
+# Pour fond-anime :
+#  - fenetre-bureau : fenêtre de type « bureau » (toujours sous les fenêtres et
+#    la barre des tâches) dans laquelle mpv joue un fond d'écran vidéo ;
+#  - icones-bureau : les icônes du bureau, transparentes, par-dessus le fond.
 {
   lib,
   stdenv,
@@ -12,8 +14,13 @@ stdenv.mkDerivation {
   pname = "fenetre-bureau";
   version = "1.0";
 
-  src = ./fenetre-bureau.py;
-  dontUnpack = true;
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./fenetre-bureau.py
+      ./icones-bureau.py
+    ];
+  };
 
   nativeBuildInputs = [
     wrapGAppsHook3
@@ -26,8 +33,9 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    install -Dm755 $src $out/bin/fenetre-bureau
-    patchShebangs $out/bin/fenetre-bureau
+    install -Dm755 fenetre-bureau.py $out/bin/fenetre-bureau
+    install -Dm755 icones-bureau.py $out/bin/icones-bureau
+    patchShebangs $out/bin
     runHook postInstall
   '';
 

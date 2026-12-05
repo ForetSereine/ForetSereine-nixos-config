@@ -181,7 +181,7 @@ Par défaut, le bureau affiche sur **tous les écrans** le fond Wallpaper Engine
 | Un fond **Wallpaper Engine** (Steam) | `fond-anime we 1234567890` |
 | Fond fixe (les fonds de Kali) | `fond-anime off` |
 
-- Le choix est gardé et relancé à chaque session. Pendant un fond animé, le bureau XFCE (icônes, clic droit sur le bureau) est en pause ; `fond-anime off` le rétablit.
+- Le choix est gardé et relancé à chaque session. Pendant un fond animé, le bureau XFCE est en pause : les **icônes du bureau** (Dossier personnel, Système de fichiers, Corbeille, contenu de `~/Bureau`) sont affichées par-dessus le fond par `icones-bureau` (double-clic pour ouvrir) ; le clic droit sur le bureau revient avec `fond-anime off`.
 - **Wallpaper Engine** est une appli payante de Steam (Windows), lue sous Linux par `linux-wallpaperengine`. Les fonds et les ressources du moteur sont cherchés **dans le Steam de Windows** (disque Windows lu en lecture seule dans `/mnt/windows`) et dans celui de NixOS : si Wallpaper Engine et le fond sont déjà installés sous Windows, il n'y a rien à faire. Sinon, dans le Steam de NixOS : Paramètres → Compatibilité → activer Steam Play (Proton) pour tous les titres, installer Wallpaper Engine, s'abonner au fond dans son Workshop. L'identifiant est le nombre à la fin de l'adresse du fond.
 - Un fond copié à la main (dossier avec `project.json` et `scene.pkg`) : Menu → Fond d'écran animé → « Wallpaper Engine (dossier)… », ou `fond-anime we ~/chemin/du/dossier`.
 - Raccourcis : **Super+F** pour choisir le fond, **Super+Maj+F** pour arrêter le fond animé (secours).
