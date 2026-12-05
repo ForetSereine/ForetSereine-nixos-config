@@ -60,7 +60,7 @@ in
 
   # Partitions Windows (NTFS) lisibles depuis NixOS, en LECTURE SEULE (aucun
   # risque pour Windows) : le disque système dans /mnt/windows, les autres dans
-  # /mnt/windows-<nom>. Sert aussi à fond-anime (Wallpaper Engine de Windows).
+  # /mnt/windows-<nom>.
   systemd.services.windows-montage = {
     description = "Partitions Windows en lecture seule dans /mnt";
     wantedBy = [ "multi-user.target" ];

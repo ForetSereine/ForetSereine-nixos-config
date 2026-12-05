@@ -5,7 +5,6 @@
     ./linux-base.nix # commandes de base, `apt` façon NixOS, boîte Kali, Claude Desktop
     ./secure-boot.nix # démarrage signé (lanzaboote), activé dans hosts/machine
     ./boot-splash.nix # animation de démarrage « Link Start » (Plymouth)
-    ./fond-anime.nix # fond d'écran animé (tunnel, vidéos, Wallpaper Engine) + Steam
     ./auto-upgrade.nix # mise à jour hebdomadaire
     ./disk.nix # disque système (choisi à l'installation), btrfs compressé
     ./dual-boot.nix # Windows sur un autre disque : dans le menu de démarrage

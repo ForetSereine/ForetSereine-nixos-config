@@ -39,10 +39,6 @@ stdenvNoCC.mkDerivation {
       ${dejavu_fonts}/share/fonts/truetype/DejaVuSans.ttf \
       images-video
     # Vidéos de déconnexion (arrêt / redémarrage), jouées avant l'arrêt
-    # Fond d'écran animé par défaut (fond-anime) : le tunnel en boucle
-    ${lib.getExe' ffmpeg-headless "ffmpeg"} -v error -framerate 24 -i images-video/fond-tunnel/%03d.png \
-      -c:v libx264 -pix_fmt yuv420p -crf 22 -movflags +faststart \
-      -y $out/share/link-start/fond-tunnel.mp4
     for v in au-revoir redemarrage; do
       ${lib.getExe' ffmpeg-headless "ffmpeg"} -v error -framerate 12 -i images-video/$v/%03d.png \
         -c:v libx264 -pix_fmt yuv420p -r 25 -movflags +faststart \

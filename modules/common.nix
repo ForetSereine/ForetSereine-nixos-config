@@ -27,7 +27,10 @@
   # ── Démarrage ─────────────────────────────────────────────────────
   boot.loader.systemd-boot = {
     enable = true;
-    configurationLimit = 5; # entrées de générations dans le menu (retour arrière)
+    # Générations dans le menu (retour arrière). 3 et pas plus : avec le pilote
+    # NVIDIA chargé au démarrage, chaque génération pèse lourd sur la partition
+    # de démarrage (1 Go), et une partition pleine bloque les mises à jour.
+    configurationLimit = 3;
   };
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 5; # le temps de choisir Windows dans le menu (double démarrage)

@@ -130,9 +130,7 @@ in
     };
     xfwm4 = {
       "general/theme" = "Kali-Dark"; # bordures de fenêtres de Kali
-      # Compositeur (ombres, transparence) : nécessaire aux icônes du bureau
-      # par-dessus le fond animé (fond-anime → icones-bureau)
-      "general/use_compositing" = true;
+      "general/use_compositing" = true; # compositeur (ombres, transparence)
       "general/title_font" = "Cantarell Bold 9";
       "general/button_layout" = "O|HMC";
       "general/easy_click" = "Super";
@@ -292,9 +290,6 @@ in
       "commands/custom/<Primary><Alt>f" = "exo-open --launch FileManager";
       "commands/custom/<Super>w" = "exo-open --launch WebBrowser";
       "commands/custom/<Super>l" = "xflock4";
-      # Fond d'écran animé : Super+F → choisir ; Super+Maj+F → l'arrêter (secours)
-      "commands/custom/<Super>f" = "fond-anime choisir";
-      "commands/custom/<Super><Shift>f" = "fond-anime off";
       "commands/custom/<Primary><Alt>l" = "xflock4";
       "commands/custom/<Primary><Shift>Escape" = "xfce4-taskmanager";
       "commands/custom/<Super>p" = "xfce4-display-settings --minimal";

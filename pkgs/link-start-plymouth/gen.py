@@ -304,13 +304,3 @@ if len(sys.argv) > 5:
 
     video(f"{dossier}/au-revoir", f"À bientôt, {nom}")
     video(f"{dossier}/redemarrage", f"Redémarrage… à tout de suite, {nom}")
-
-    # Fond d'écran animé par défaut : le tunnel en boucle, 1920×1080,
-    # 36 images (24/s → boucle de 1,5 s sans coupure)
-    W, H = 1920, 1080
-    CX, CY = W / 2, H / 2
-    R = math.hypot(W, H) / 2 + 60
-    fond_bleu = fond_radial((235, 250, 255), (70, 190, 250), (12, 45, 165))
-    os.makedirs(f"{dossier}/fond-tunnel", exist_ok=True)
-    for i in range(36):
-        rendre_tunnel(i, 36).convert("RGB").save(f"{dossier}/fond-tunnel/{i:03d}.png")

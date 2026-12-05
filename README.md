@@ -36,7 +36,6 @@ modules/
   network.nix           DHCP + Cloudflare DNS
   disk.nix              system disk partitioning (disko)
   dual-boot.nix         Windows (other disk) in the boot menu, reboot-windows
-  fond-anime.nix        animated wallpaper (tunnel, videos, Wallpaper Engine) + Steam
   linux-base.nix        basic commands, NixOS-style apt, Kali box, Claude Desktop
   desktop.nix           sound, Bluetooth, integrated GPU, fonts
   nvidia.nix            NVIDIA driver (recent: open modules; GTX 9xx/10xx: 580 branch)
@@ -172,14 +171,6 @@ From the end of the BIOS to the login screen (≈ 19 s), following the steps of 
 - The (unfree) NVIDIA driver is not in the NixOS binary cache: it is compiled on the machine at install time and on each kernel update (a few minutes).
 - Optimus laptop (integrated + NVIDIA): `prime` is filled in automatically; the display runs on the integrated GPU and `nvidia-offload <program>` runs a program on the NVIDIA card.
 - Check: `nvidia-smi`. Settings: Menu → **NVIDIA X Server Settings**.
-
-## Animated wallpaper (Wallpaper Engine)
-
-By default every screen shows the Wallpaper Engine wallpaper **"Kirito x Asuna / Sword Art Online [4K]"** (Workshop [3463520581](https://steamcommunity.com/sharedfiles/filedetails/?id=3463520581), by asukikoori); if it can't be found (no Wallpaper Engine), the blue tunnel from the boot animation loops instead. The wallpaper itself is not copied into this repository (it belongs to its author): it is read from where Steam downloaded it. **Menu → Fond d'écran animé** to change it, or: `fond-anime tunnel` (default), `fond-anime ~/Videos/bg.mp4` (any video or GIF, looping), `fond-anime we 1234567890` (a **Wallpaper Engine** wallpaper from Steam), `fond-anime off` (static wallpaper).
-
-- The choice is kept and restored on every login. While an animated wallpaper runs, the XFCE desktop is paused: the **desktop icons** (Home, File System, Trash, `~/Desktop` contents) are drawn over the wallpaper by `icones-bureau` (double-click to open); the desktop right-click menu comes back with `fond-anime off`.
-- **Wallpaper Engine** is a paid Steam app (Windows), played on Linux by `linux-wallpaperengine`. Wallpapers and engine assets are looked up **in Windows' Steam** (Windows disk mounted read-only at `/mnt/windows`) and in NixOS' Steam: if Wallpaper Engine and the wallpaper are installed on Windows, nothing to do. Otherwise, in NixOS' Steam: Settings → Compatibility → enable Steam Play (Proton), install Wallpaper Engine, subscribe to the wallpaper. A hand-copied wallpaper folder (`project.json` + `scene.pkg`): `fond-anime we ~/path/to/folder`. Shortcuts: **Super+F** to choose, **Super+Shift+F** to stop the animated wallpaper (emergency). If the Wallpaper Engine wallpaper does not show (the tunnel replaces it, with a notification): **`fond-anime diag`** shows what was found (Windows disk, Steam, Wallpaper Engine, the wallpaper) and the last error.
-- Another default: `machine.fondAnime.parDefaut = "tunnel";` (or `"off"`, a video path, `"we:<id>"`); remove it all (Steam included): `machine.fondAnime.enable = false;` (in `hosts/machine/default.nix`).
 
 ## Linux commands, `apt` and the Kali box
 
