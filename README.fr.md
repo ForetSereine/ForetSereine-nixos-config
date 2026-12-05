@@ -150,6 +150,7 @@ De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éc
 **Windows sur un autre disque** : il n'est pas touché, et il est ajouté au **menu de démarrage** de NixOS (5 secondes pour choisir, NixOS par défaut). À chaque démarrage, le service `windows-boot-sync` recopie le démarrage de Windows (dossier `EFI/Microsoft`, signé par Microsoft, donc compatible Secure Boot) depuis la partition EFI de Windows : il apparaît **à partir du 2e démarrage** et reste à jour après les mises à jour de Windows.
 
 - `reboot-windows` (ou Menu → **Redémarrer sous Windows**) : redémarre une fois sous Windows ; NixOS reste le choix par défaut.
+- Les partitions Windows sont lisibles depuis NixOS, **en lecture seule** (aucun risque pour Windows) : `/mnt/windows` (disque système), `/mnt/windows-<nom>` (les autres).
 - Ou le menu de démarrage du BIOS à l'allumage (F11 sur MSI, F8 sur ASUS, F12 ailleurs).
 - **BitLocker** : changer les clés du Secure Boot (Setup Mode) peut faire demander à Windows sa **clé de récupération** au démarrage suivant. Note-la **avant** : sur https://aka.ms/myrecoverykey ou dans Windows avec `manage-bde -protectors -get C:` (invite de commandes administrateur). Une fois saisie, Windows ne la redemande plus.
 - Windows continue de démarrer avec le Secure Boot actif : les clés Microsoft sont gardées.
@@ -171,7 +172,7 @@ De la fin du BIOS à l'écran de connexion : **LINK START** sur fond noir, **éc
 
 ## Fond d'écran animé (Wallpaper Engine)
 
-Par défaut, le bureau a un **fond animé** : le tunnel bleu de l'animation de démarrage, en boucle. **Menu → Fond d'écran animé** pour en changer :
+Par défaut, le bureau affiche sur **tous les écrans** le fond Wallpaper Engine **« Kirito x Asuna / Sword Art Online [4K] »** (Workshop [3463520581](https://steamcommunity.com/sharedfiles/filedetails/?id=3463520581), par asukikoori). S'il n'est pas trouvé (Wallpaper Engine absent), c'est le tunnel bleu de l'animation de démarrage, en boucle. Le fond n'est pas copié dans ce dépôt (œuvre de son auteur) : il est lu là où Steam l'a téléchargé. **Menu → Fond d'écran animé** pour en changer :
 
 | Choix | En ligne de commande |
 |---|---|
@@ -181,8 +182,10 @@ Par défaut, le bureau a un **fond animé** : le tunnel bleu de l'animation de d
 | Fond fixe (les fonds de Kali) | `fond-anime off` |
 
 - Le choix est gardé et relancé à chaque session. Pendant un fond animé, le bureau XFCE (icônes, clic droit sur le bureau) est en pause ; `fond-anime off` le rétablit.
-- **Wallpaper Engine** est une appli payante de Steam (Windows), lue sous Linux par `linux-wallpaperengine`. Steam est installé : dans Steam, Paramètres → Compatibilité → activer Steam Play (Proton) pour tous les titres, installer Wallpaper Engine, s'abonner à des fonds dans son Workshop. L'identifiant est le nombre à la fin de l'adresse du fond.
-- Pas de fond animé par défaut : `machine.fondAnime.parDefaut = "off";` ; tout retirer (Steam compris) : `machine.fondAnime.enable = false;` (dans `hosts/machine/default.nix`).
+- **Wallpaper Engine** est une appli payante de Steam (Windows), lue sous Linux par `linux-wallpaperengine`. Les fonds et les ressources du moteur sont cherchés **dans le Steam de Windows** (disque Windows lu en lecture seule dans `/mnt/windows`) et dans celui de NixOS : si Wallpaper Engine et le fond sont déjà installés sous Windows, il n'y a rien à faire. Sinon, dans le Steam de NixOS : Paramètres → Compatibilité → activer Steam Play (Proton) pour tous les titres, installer Wallpaper Engine, s'abonner au fond dans son Workshop. L'identifiant est le nombre à la fin de l'adresse du fond.
+- Un fond copié à la main (dossier avec `project.json` et `scene.pkg`) : Menu → Fond d'écran animé → « Wallpaper Engine (dossier)… », ou `fond-anime we ~/chemin/du/dossier`.
+- Journal en cas de souci : `~/.config/fond-anime/journal.txt`.
+- Autre fond par défaut : `machine.fondAnime.parDefaut = "tunnel";` (ou `"off"`, une vidéo, `"we:<identifiant>"`) ; tout retirer (Steam compris) : `machine.fondAnime.enable = false;` (dans `hosts/machine/default.nix`).
 
 ## Commandes Linux, `apt` et boîte Kali
 

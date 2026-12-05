@@ -58,6 +58,39 @@ in
     '';
   };
 
+  # Partitions Windows (NTFS) lisibles depuis NixOS, en LECTURE SEULE (aucun
+  # risque pour Windows) : le disque système dans /mnt/windows, les autres dans
+  # /mnt/windows-<nom>. Sert aussi à fond-anime (Wallpaper Engine de Windows).
+  systemd.services.windows-montage = {
+    description = "Partitions Windows en lecture seule dans /mnt";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" ];
+    path = with pkgs; [
+      util-linux
+      ntfs3g
+      coreutils
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      lsblk -nrpo NAME,FSTYPE,MOUNTPOINT | while read -r dev fs mp; do
+        [ "$fs" = ntfs ] && [ -z "$mp" ] || continue
+        m="$(mktemp -d)"
+        if mount -t ntfs3 -o ro,umask=022 "$dev" "$m" 2>/dev/null \
+          || ntfs-3g -o ro,umask=022 "$dev" "$m" 2>/dev/null; then
+          if [ -d "$m/Windows/System32" ] && ! mountpoint -q /mnt/windows; then cible=/mnt/windows
+          else cible="/mnt/windows-$(basename "$dev")"; fi
+          mkdir -p "$cible"
+          mount --move "$m" "$cible"
+          echo "$dev → $cible (lecture seule)"
+        fi
+        rmdir "$m" 2>/dev/null || true
+      done
+    '';
+  };
+
   environment.systemPackages = [
     pkgs.efibootmgr # entrées de démarrage du BIOS : `sudo efibootmgr`
     rebootWindows

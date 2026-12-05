@@ -152,6 +152,7 @@ From the end of the BIOS to the login screen: **LINK START** on black, a **burst
 **Windows on another disk** is left untouched and added to the NixOS **boot menu** (5 seconds to choose, NixOS by default). On every boot, the `windows-boot-sync` service copies Windows' boot files (`EFI/Microsoft`, signed by Microsoft, so Secure Boot is fine) from the Windows EFI partition: it shows up **from the 2nd boot on** and stays current after Windows updates.
 
 - `reboot-windows` (or Menu → **Redémarrer sous Windows**): reboots into Windows once; NixOS stays the default.
+- Windows partitions are readable from NixOS, **read-only** (no risk to Windows): `/mnt/windows` (system disk), `/mnt/windows-<name>` (others).
 - Or the firmware boot menu at power-on (F11 on MSI, F8 on ASUS, F12 elsewhere).
 - **BitLocker**: changing the Secure Boot keys (Setup Mode) can make Windows ask for its **recovery key** on the next boot. Write it down **before**: at https://aka.ms/myrecoverykey or in Windows with `manage-bde -protectors -get C:` (admin command prompt). Once entered, Windows won't ask again.
 - Windows keeps booting with Secure Boot on: Microsoft's keys are kept.
@@ -173,11 +174,11 @@ From the end of the BIOS to the login screen: **LINK START** on black, a **burst
 
 ## Animated wallpaper (Wallpaper Engine)
 
-By default the desktop has an **animated wallpaper**: the blue tunnel from the boot animation, looping. **Menu → Fond d'écran animé** to change it, or: `fond-anime tunnel` (default), `fond-anime ~/Videos/bg.mp4` (any video or GIF, looping), `fond-anime we 1234567890` (a **Wallpaper Engine** wallpaper from Steam), `fond-anime off` (static wallpaper).
+By default every screen shows the Wallpaper Engine wallpaper **"Kirito x Asuna / Sword Art Online [4K]"** (Workshop [3463520581](https://steamcommunity.com/sharedfiles/filedetails/?id=3463520581), by asukikoori); if it can't be found (no Wallpaper Engine), the blue tunnel from the boot animation loops instead. The wallpaper itself is not copied into this repository (it belongs to its author): it is read from where Steam downloaded it. **Menu → Fond d'écran animé** to change it, or: `fond-anime tunnel` (default), `fond-anime ~/Videos/bg.mp4` (any video or GIF, looping), `fond-anime we 1234567890` (a **Wallpaper Engine** wallpaper from Steam), `fond-anime off` (static wallpaper).
 
 - The choice is kept and restored on every login. While an animated wallpaper runs, the XFCE desktop (icons, desktop right-click) is paused; `fond-anime off` brings it back.
-- **Wallpaper Engine** is a paid Steam app (Windows), played on Linux by `linux-wallpaperengine`. Steam is installed: in Steam, Settings → Compatibility → enable Steam Play (Proton) for all titles, install Wallpaper Engine, subscribe to wallpapers in its Workshop. The ID is the number at the end of the wallpaper's URL.
-- No animated wallpaper by default: `machine.fondAnime.parDefaut = "off";`; remove it all (Steam included): `machine.fondAnime.enable = false;` (in `hosts/machine/default.nix`).
+- **Wallpaper Engine** is a paid Steam app (Windows), played on Linux by `linux-wallpaperengine`. Wallpapers and engine assets are looked up **in Windows' Steam** (Windows disk mounted read-only at `/mnt/windows`) and in NixOS' Steam: if Wallpaper Engine and the wallpaper are installed on Windows, nothing to do. Otherwise, in NixOS' Steam: Settings → Compatibility → enable Steam Play (Proton), install Wallpaper Engine, subscribe to the wallpaper. A hand-copied wallpaper folder (`project.json` + `scene.pkg`): `fond-anime we ~/path/to/folder`. Log: `~/.config/fond-anime/journal.txt`.
+- Another default: `machine.fondAnime.parDefaut = "tunnel";` (or `"off"`, a video path, `"we:<id>"`); remove it all (Steam included): `machine.fondAnime.enable = false;` (in `hosts/machine/default.nix`).
 
 ## Linux commands, `apt` and the Kali box
 
